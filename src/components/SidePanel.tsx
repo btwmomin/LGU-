@@ -386,8 +386,12 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
           )}
         </div>
 
-        <div className="border-t border-border px-4 py-3 text-center">
-          <p className="text-xs font-semibold text-card-foreground">Admin Momin</p>
+        <div className="px-4 py-4 text-center">
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            Totally Offline
+            <br />
+            Your privacy matters ~ Momin
+          </p>
         </div>
       </aside>
 
