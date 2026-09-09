@@ -209,7 +209,9 @@ function Index() {
               className={`h-2 w-2 rounded-full ${error ? "bg-destructive" : "bg-success shadow-[0_0_8px_var(--success)]"}`}
             />
             <span className="text-[11px] text-muted-foreground">
-              {error
+              {custom
+                ? `Your schedule · saved ${new Date(custom.savedAt).toLocaleDateString([], { day: "numeric", month: "short" })}`
+                : error
                 ? data?.length
                   ? "Offline · showing your saved copy"
                   : "Couldn't load the schedule"
