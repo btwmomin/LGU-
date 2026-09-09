@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { DAYS, type Day, type Entry } from "@/data/schedule";
+import { DAYS, formatTime12, type Day, type Entry } from "@/data/schedule";
 import { readOffline, saveOffline } from "@/lib/offline";
 import { Link } from "@tanstack/react-router";
 
