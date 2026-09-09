@@ -221,13 +221,17 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                       <button
                         aria-label={`Remove ${a.name}`}
                         onClick={() => {
+                          clearCustomSchedule(a.id);
                           removeAccount(a.id);
                           refreshAccounts();
+                          loadForm();
+                          onChange(readCustomSchedule());
                         }}
                         className="rounded-lg border border-destructive/40 px-2 py-1 text-[11px] font-semibold text-destructive"
                       >
                         Remove
                       </button>
+
                     </div>
                   );
                 })}
