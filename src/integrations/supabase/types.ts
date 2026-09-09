@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      profiles: {
+        Row: {
+          created_at: string
+          full_name: string | null
+          id: string
+          phone: string | null
+          program: string
+          roll_no: string | null
+          section: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          program?: string
+          roll_no?: string | null
+          section?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          program?: string
+          roll_no?: string | null
+          section?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       schedule_entries: {
         Row: {
           created_at: string
