@@ -94,8 +94,9 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-4">
           <p className="text-sm font-bold tracking-tight text-card-foreground">
-            {view === "menu" ? "Menu" : "Add your schedule"}
+            {view === "menu" ? "Menu" : view === "add" ? "Add your schedule" : "My accounts"}
           </p>
+
           <button
             onClick={onClose}
             aria-label="Close menu"
