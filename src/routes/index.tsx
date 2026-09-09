@@ -1,20 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { DAYS, LAST_UPDATED, SCHEDULE, type Day, type Slot } from "@/data/schedule";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { DAYS, type Day, type Entry } from "@/data/schedule";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "LGU Section & Schedule — BS-SC Section G" },
+      { title: "LGU Section & Schedule — BSCS Section G" },
       {
         name: "description",
         content:
-          "Daily class timetable for LGU BS-SC Section G, Fall 2026: subjects, teachers, timings, rooms and breaks.",
+          "Live class timetable for LGU BSCS Section G, Fall 2026: subjects, teachers, timings, rooms and breaks.",
       },
-      { property: "og:title", content: "LGU Section & Schedule — BS-SC Section G" },
+      { property: "og:title", content: "LGU Section & Schedule — BSCS Section G" },
       {
         property: "og:description",
-        content: "Daily class timetable for LGU BS-SC Section G, Fall 2026.",
+        content: "Live class timetable for LGU BSCS Section G, Fall 2026.",
       },
     ],
   }),
@@ -26,36 +28,52 @@ function todayDay(): Day {
   return (DAYS as string[]).includes(name) ? (name as Day) : "Monday";
 }
 
-function ClassCard({ slot }: { slot: Extract<Slot, { kind: "class" }> }) {
+async function fetchSchedule(): Promise<Entry[]> {
+  const { data, error } = await supabase
+    .from("schedule_entries")
+    .select("*")
+    .order("day")
+    .order("sort_order");
+  if (error) throw error;
+  return (data ?? []) as Entry[];
+}
+
+function ClassCard({ e }: { e: Entry }) {
   return (
     <article className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]">
       <span className="absolute inset-y-0 left-0 w-1 bg-[image:var(--gradient-accent)]" />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <h3 className="min-w-0 text-base font-semibold leading-snug text-card-foreground">
-          {slot.subject}
+          {e.subject}
         </h3>
-        <span className="shrink-0 rounded-full border border-border bg-secondary px-2.5 py-1 text-[11px] font-medium tracking-wide text-secondary-foreground">
-          {slot.room}
-        </span>
+        {e.room && (
+          <span className="shrink-0 rounded-full border border-border bg-secondary px-2.5 py-1 text-[11px] font-medium tracking-wide text-secondary-foreground">
+            {e.room}
+          </span>
+        )}
       </div>
-      <p className="mt-1 truncate text-sm text-muted-foreground">{slot.teacher}</p>
+      {e.teacher && (
+        <p className="mt-1 truncate text-sm text-muted-foreground">{e.teacher}</p>
+      )}
       <p className="mt-3 text-sm font-medium text-accent">
-        {slot.start} – {slot.end}
+        {e.start_time} – {e.end_time}
       </p>
     </article>
   );
 }
 
-function BreakCard({ slot }: { slot: Extract<Slot, { kind: "break" }> }) {
+function BreakCard({ e }: { e: Entry }) {
   return (
     <article className="rounded-2xl border border-dashed border-warning/50 bg-warning/5 px-4 py-3">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-bold tracking-[0.18em] text-warning">BREAK</p>
-          <p className="truncate text-sm text-muted-foreground">{slot.label}</p>
+          <p className="truncate text-sm text-muted-foreground">
+            {e.subject ?? "Free time"}
+          </p>
         </div>
         <p className="shrink-0 text-sm font-medium text-muted-foreground">
-          {slot.start} – {slot.end}
+          {e.start_time} – {e.end_time}
         </p>
       </div>
     </article>
@@ -64,24 +82,45 @@ function BreakCard({ slot }: { slot: Extract<Slot, { kind: "break" }> }) {
 
 function Index() {
   const [day, setDay] = useState<Day>("Monday");
-  const [refreshedAt, setRefreshedAt] = useState<string | null>(null);
-  const [spinning, setSpinning] = useState(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     setDay(todayDay());
   }, []);
 
-  const slots = useMemo(() => SCHEDULE[day], [day]);
+  const { data, isLoading, isFetching, error, refetch, dataUpdatedAt } = useQuery({
+    queryKey: ["schedule"],
+    queryFn: fetchSchedule,
+  });
 
-  const refresh = () => {
-    setSpinning(true);
-    setTimeout(() => {
-      setSpinning(false);
-      setRefreshedAt(
-        new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
-      );
-    }, 600);
-  };
+  useEffect(() => {
+    const channel = supabase
+      .channel("schedule-live")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "schedule_entries" },
+        () => queryClient.invalidateQueries({ queryKey: ["schedule"] }),
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
+  const slots = useMemo(
+    () => (data ?? []).filter((e) => e.day === day),
+    [data, day],
+  );
+
+  const lastUpdated = useMemo(() => {
+    const stamps = (data ?? []).map((e) => new Date(e.updated_at).getTime());
+    if (!stamps.length) return null;
+    return new Date(Math.max(...stamps)).toLocaleDateString([], {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  }, [data]);
 
   return (
     <main className="min-h-screen bg-background pb-16">
@@ -90,14 +129,14 @@ function Index() {
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <div className="min-w-0">
               <span className="inline-flex items-center rounded-xl bg-[image:var(--gradient-accent)] px-3 py-1.5 text-sm font-bold tracking-tight text-accent-foreground">
-                BS-SC Section G
+                BSCS Section G
               </span>
               <p className="mt-2 truncate text-xs text-muted-foreground">
                 LGU · Batch Fa 2026 · Section & Schedule
               </p>
             </div>
             <button
-              onClick={refresh}
+              onClick={() => refetch()}
               aria-label="Refresh schedule"
               className="shrink-0 rounded-full border border-border bg-secondary p-2.5 text-secondary-foreground transition-colors hover:bg-accent/15"
             >
@@ -107,7 +146,7 @@ function Index() {
                 stroke="currentColor"
                 strokeWidth="2"
                 strokeLinecap="round"
-                className={`h-4 w-4 ${spinning ? "animate-spin" : ""}`}
+                className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
               >
                 <path d="M21 12a9 9 0 1 1-2.64-6.36" />
                 <path d="M21 3v6h-6" />
@@ -116,10 +155,17 @@ function Index() {
           </div>
 
           <div className="mt-3 flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-success shadow-[0_0_8px_var(--success)]" />
+            <span
+              className={`h-2 w-2 rounded-full ${error ? "bg-destructive" : "bg-success shadow-[0_0_8px_var(--success)]"}`}
+            />
             <span className="text-[11px] text-muted-foreground">
-              Last updated {LAST_UPDATED}
-              {refreshedAt ? ` · synced ${refreshedAt}` : ""}
+              {error
+                ? "Couldn't load the schedule"
+                : `Live · last updated ${lastUpdated ?? "—"}${
+                    dataUpdatedAt
+                      ? ` · synced ${new Date(dataUpdatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+                      : ""
+                  }`}
             </span>
           </div>
 
@@ -144,7 +190,10 @@ function Index() {
         </div>
       </header>
 
-      <section key={day} className="mx-auto max-w-xl animate-[fade-slide_260ms_ease-out] px-4 pt-5">
+      <section
+        key={day}
+        className="mx-auto max-w-xl animate-[fade-slide_260ms_ease-out] px-4 pt-5"
+      >
         <h1 className="mb-4 text-xl font-bold tracking-tight text-foreground">
           {day}
           {day === todayDay() && (
@@ -154,17 +203,26 @@ function Index() {
           )}
         </h1>
 
-        {slots.length === 0 ? (
+        {isLoading ? (
+          <div className="flex flex-col gap-3">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-24 animate-pulse rounded-2xl border border-border bg-card"
+              />
+            ))}
+          </div>
+        ) : slots.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border px-4 py-10 text-center">
             <p className="text-sm text-muted-foreground">No classes scheduled.</p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {slots.map((slot, i) =>
-              slot.kind === "class" ? (
-                <ClassCard key={i} slot={slot} />
+            {slots.map((e) =>
+              e.kind === "break" ? (
+                <BreakCard key={e.id} e={e} />
               ) : (
-                <BreakCard key={i} slot={slot} />
+                <ClassCard key={e.id} e={e} />
               ),
             )}
           </div>
