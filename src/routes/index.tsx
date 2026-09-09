@@ -141,15 +141,36 @@ function Index() {
 
   return (
     <main className="min-h-screen bg-background pb-16">
+      <SidePanel
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        custom={custom}
+        onChange={setCustom}
+      />
       <header className="sticky top-0 z-10 border-b border-border bg-background/85 backdrop-blur-xl">
         <div className="mx-auto max-w-xl px-4 pt-5 pb-3">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+            <button
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open menu"
+              className="shrink-0 rounded-full border border-border bg-secondary p-2.5 text-secondary-foreground transition-colors hover:bg-accent/15"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
             <div className="min-w-0">
-              <span className="inline-flex items-center rounded-xl bg-[image:var(--gradient-accent)] px-3 py-1.5 text-sm font-bold tracking-tight text-accent-foreground">
-                BSCS Section G
+              <span className="inline-flex max-w-full items-center truncate rounded-xl bg-[image:var(--gradient-accent)] px-3 py-1.5 text-sm font-bold tracking-tight text-accent-foreground">
+                {custom
+                  ? [custom.degree, custom.section && `Section ${custom.section}`]
+                      .filter(Boolean)
+                      .join(" ") || "My Schedule"
+                  : "BSCS Section G"}
               </span>
               <p className="mt-2 truncate text-xs text-muted-foreground">
-                LGU · Batch Fa 2026 · Section & Schedule
+                {custom
+                  ? [custom.year, "Saved on this device"].filter(Boolean).join(" · ")
+                  : "LGU · Batch Fa 2026 · Section & Schedule"}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
