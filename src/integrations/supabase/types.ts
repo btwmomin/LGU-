@@ -14,7 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      schedule_entries: {
+        Row: {
+          created_at: string
+          day: string
+          end_time: string
+          id: string
+          kind: string
+          room: string | null
+          sort_order: number
+          start_time: string
+          subject: string | null
+          teacher: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          end_time: string
+          id?: string
+          kind?: string
+          room?: string | null
+          sort_order?: number
+          start_time: string
+          subject?: string | null
+          teacher?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          end_time?: string
+          id?: string
+          kind?: string
+          room?: string | null
+          sort_order?: number
+          start_time?: string
+          subject?: string | null
+          teacher?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
