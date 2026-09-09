@@ -1,5 +1,6 @@
 import type { Entry } from "@/data/schedule";
 import { clearOffline, readOffline, saveOffline } from "@/lib/offline";
+import { readLocalUser } from "@/lib/localUser";
 
 export type CustomSchedule = {
   year: string;
@@ -9,16 +10,21 @@ export type CustomSchedule = {
   savedAt: number;
 };
 
-const KEY = "custom-schedule";
+const BASE_KEY = "custom-schedule";
 
-export function readCustomSchedule(): CustomSchedule | null {
-  return readOffline<CustomSchedule>(KEY)?.value ?? null;
+function keyFor(accountId?: string | null) {
+  const id = accountId ?? readLocalUser()?.id ?? null;
+  return id ? `${BASE_KEY}:${id}` : BASE_KEY;
 }
 
-export function saveCustomSchedule(value: CustomSchedule) {
-  saveOffline(KEY, value);
+export function readCustomSchedule(accountId?: string | null): CustomSchedule | null {
+  return readOffline<CustomSchedule>(keyFor(accountId))?.value ?? null;
 }
 
-export function clearCustomSchedule() {
-  clearOffline(KEY);
+export function saveCustomSchedule(value: CustomSchedule, accountId?: string | null) {
+  saveOffline(keyFor(accountId), value);
+}
+
+export function clearCustomSchedule(accountId?: string | null) {
+  clearOffline(keyFor(accountId));
 }
