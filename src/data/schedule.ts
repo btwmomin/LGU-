@@ -29,7 +29,9 @@ export type Entry = {
 };
 
 export function formatTime12(time24: string): string {
-  const [h, m] = time24.split(":").map(Number);
+  const parts = time24.split(":");
+  const h = parseInt(parts[0] ?? "0", 10) || 0;
+  const m = parseInt(parts[1] ?? "0", 10) || 0;
   const period = h >= 12 ? "PM" : "AM";
   const hour12 = h % 12 || 12;
   return `${hour12}:${String(m).padStart(2, "0")} ${period}`;
