@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DAYS, type Day, type Entry } from "@/data/schedule";
+import { readOffline, saveOffline } from "@/lib/offline";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -88,10 +90,18 @@ function Index() {
     setDay(todayDay());
   }, []);
 
+  const cached = useMemo(() => readOffline<Entry[]>("schedule"), []);
+
   const { data, isLoading, isFetching, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: ["schedule"],
     queryFn: fetchSchedule,
+    initialData: cached?.value,
+    initialDataUpdatedAt: cached?.savedAt,
   });
+
+  useEffect(() => {
+    if (data?.length) saveOffline("schedule", data);
+  }, [data]);
 
   useEffect(() => {
     const channel = supabase
@@ -135,6 +145,17 @@ function Index() {
                 LGU · Batch Fa 2026 · Section & Schedule
               </p>
             </div>
+            <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to="/profile"
+              aria-label="My account"
+              className="shrink-0 rounded-full border border-border bg-secondary p-2.5 text-secondary-foreground transition-colors hover:bg-accent/15"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4">
+                <path d="M20 21a8 8 0 1 0-16 0" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </Link>
             <button
               onClick={() => refetch()}
               aria-label="Refresh schedule"
@@ -152,6 +173,7 @@ function Index() {
                 <path d="M21 3v6h-6" />
               </svg>
             </button>
+            </div>
           </div>
 
           <div className="mt-3 flex items-center gap-2">
@@ -160,7 +182,9 @@ function Index() {
             />
             <span className="text-[11px] text-muted-foreground">
               {error
-                ? "Couldn't load the schedule"
+                ? data?.length
+                  ? "Offline · showing your saved copy"
+                  : "Couldn't load the schedule"
                 : `Live · last updated ${lastUpdated ?? "—"}${
                     dataUpdatedAt
                       ? ` · synced ${new Date(dataUpdatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
