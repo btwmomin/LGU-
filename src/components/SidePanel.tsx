@@ -289,7 +289,13 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
           ) : (
 
             <div className="flex flex-col gap-3">
+              {prompt && (
+                <p className="rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-xs text-card-foreground">
+                  {prompt}
+                </p>
+              )}
               <div>
+
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">
                   Degree
                 </label>
