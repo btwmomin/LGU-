@@ -7,6 +7,15 @@ import {
   saveCustomSchedule,
   type CustomSchedule,
 } from "@/lib/customSchedule";
+import {
+  MAX_ACCOUNTS,
+  addAccount,
+  listAccounts,
+  readLocalUser,
+  removeAccount,
+  switchAccount,
+  type LocalUser,
+} from "@/lib/localUser";
 
 type Props = {
   open: boolean;
@@ -16,12 +25,21 @@ type Props = {
 };
 
 export function SidePanel({ open, onClose, custom, onChange }: Props) {
-  const [view, setView] = useState<"menu" | "add">("menu");
+  const [view, setView] = useState<"menu" | "add" | "accounts">("menu");
   const [year, setYear] = useState("");
   const [degree, setDegree] = useState("");
   const [section, setSection] = useState("");
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [accounts, setAccounts] = useState<LocalUser[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const [accError, setAccError] = useState<string | null>(null);
+
+  const refreshAccounts = () => {
+    setAccounts(listAccounts());
+    setActiveId(readLocalUser()?.id ?? null);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -31,7 +49,11 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
     setSection(saved?.section ?? "");
     setView("menu");
     setError(null);
+    setAccError(null);
+    setNewName("");
+    refreshAccounts();
   }, [open]);
+
 
   const submit = () => {
     const entries = parseScheduleText(text);
@@ -72,8 +94,9 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-4">
           <p className="text-sm font-bold tracking-tight text-card-foreground">
-            {view === "menu" ? "Menu" : "Add your schedule"}
+            {view === "menu" ? "Menu" : view === "add" ? "Add your schedule" : "My accounts"}
           </p>
+
           <button
             onClick={onClose}
             aria-label="Close menu"
@@ -98,13 +121,32 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                 </span>
               </button>
 
+              <button
+                onClick={() => {
+                  refreshAccounts();
+                  setAccError(null);
+                  setView("accounts");
+                }}
+                className="rounded-2xl border border-border bg-secondary px-4 py-3.5 text-left text-sm font-semibold text-secondary-foreground transition-colors hover:bg-accent/15"
+              >
+                My accounts
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                  {accounts.length
+                    ? `${accounts.length} of ${MAX_ACCOUNTS} profiles · ${
+                        accounts.find((a) => a.id === activeId)?.name ?? "none selected"
+                      }`
+                    : "No profile yet — add one"}
+                </span>
+              </button>
+
               <Link
                 to="/profile"
                 onClick={onClose}
                 className="rounded-2xl border border-border bg-secondary px-4 py-3.5 text-sm font-semibold text-secondary-foreground transition-colors hover:bg-accent/15"
               >
-                My account
+                Edit my details
               </Link>
+
 
               {custom && (
                 <div className="mt-3 rounded-2xl border border-dashed border-border p-4">
@@ -129,7 +171,97 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                 </div>
               )}
             </div>
+          ) : view === "accounts" ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-2">
+                {accounts.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No profiles saved yet. Add one below.
+                  </p>
+                )}
+                {accounts.map((a) => {
+                  const isActive = a.id === activeId;
+                  return (
+                    <div
+                      key={a.id}
+                      className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
+                        isActive ? "border-accent bg-accent/10" : "border-border bg-secondary"
+                      }`}
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[image:var(--gradient-accent)] text-sm font-bold text-accent-foreground">
+                        {a.name.trim().charAt(0).toUpperCase()}
+                      </span>
+                      <button
+                        onClick={() => {
+                          switchAccount(a.id);
+                          refreshAccounts();
+                        }}
+                        className="flex-1 text-left"
+                      >
+                        <span className="block text-sm font-semibold text-card-foreground">
+                          {a.name}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {isActive ? "Signed in" : "Tap to switch"}
+                        </span>
+                      </button>
+                      <button
+                        aria-label={`Remove ${a.name}`}
+                        onClick={() => {
+                          removeAccount(a.id);
+                          refreshAccounts();
+                        }}
+                        className="rounded-lg border border-destructive/40 px-2 py-1 text-[11px] font-semibold text-destructive"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-2xl border border-dashed border-border p-4">
+                <p className="text-xs font-semibold text-card-foreground">Add account</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {accounts.length}/{MAX_ACCOUNTS} profiles used on this device
+                </p>
+                <input
+                  value={newName}
+                  onChange={(e) => {
+                    setNewName(e.target.value);
+                    setAccError(null);
+                  }}
+                  placeholder="Name"
+                  disabled={accounts.length >= MAX_ACCOUNTS}
+                  className={`${inputClass} mt-2 disabled:opacity-50`}
+                />
+                {accError && <p className="mt-2 text-xs text-destructive">{accError}</p>}
+                <button
+                  onClick={() => {
+                    const res = addAccount(newName);
+                    if (!res.ok) {
+                      setAccError(res.reason ?? "Couldn't add that profile.");
+                      return;
+                    }
+                    setNewName("");
+                    refreshAccounts();
+                  }}
+                  disabled={accounts.length >= MAX_ACCOUNTS}
+                  className="mt-2 w-full rounded-xl bg-[image:var(--gradient-accent)] px-4 py-2.5 text-sm font-bold text-accent-foreground disabled:opacity-50"
+                >
+                  Add account
+                </button>
+              </div>
+
+              <button
+                onClick={() => setView("menu")}
+                className="rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground"
+              >
+                Back
+              </button>
+            </div>
           ) : (
+
             <div className="flex flex-col gap-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">
