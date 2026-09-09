@@ -8,6 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { SidePanel } from "@/components/SidePanel";
 import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Onboarding, isOnboarded } from "@/components/Onboarding";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -89,10 +90,15 @@ function Index() {
   const [day, setDay] = useState<Day>("Monday");
   const [menuOpen, setMenuOpen] = useState(false);
   const [custom, setCustom] = useState<CustomSchedule | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     setDay(todayDay());
+    if (!isOnboarded()) {
+      setShowOnboarding(true);
+      return;
+    }
     setCustom(readCustomSchedule());
   }, []);
 
@@ -142,6 +148,14 @@ function Index() {
 
   return (
     <main className="min-h-screen bg-background pb-16">
+      {showOnboarding && (
+        <Onboarding
+          onDone={(c) => {
+            setCustom(c ?? readCustomSchedule());
+            setShowOnboarding(false);
+          }}
+        />
+      )}
       <SidePanel
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
