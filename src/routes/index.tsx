@@ -257,7 +257,7 @@ function Index() {
           )}
         </h1>
 
-        {isLoading ? (
+        {isLoading && !custom ? (
           <div className="flex flex-col gap-3">
             {[0, 1, 2].map((i) => (
               <div
