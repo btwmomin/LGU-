@@ -36,6 +36,16 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
   const [newName, setNewName] = useState("");
   const [accError, setAccError] = useState<string | null>(null);
 
+  const [prompt, setPrompt] = useState<string | null>(null);
+
+  const loadForm = () => {
+    const saved = readCustomSchedule();
+    setYear(saved?.year ?? "");
+    setDegree(saved?.degree ?? "");
+    setSection(saved?.section ?? "");
+    setText("");
+  };
+
   const refreshAccounts = () => {
     setAccounts(listAccounts());
     setActiveId(readLocalUser()?.id ?? null);
@@ -43,16 +53,15 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    const saved = readCustomSchedule();
-    setYear(saved?.year ?? "");
-    setDegree(saved?.degree ?? "");
-    setSection(saved?.section ?? "");
+    loadForm();
     setView("menu");
     setError(null);
     setAccError(null);
     setNewName("");
+    setPrompt(null);
     refreshAccounts();
   }, [open]);
+
 
 
   const submit = () => {
