@@ -122,9 +122,11 @@ function Index() {
     };
   }, [queryClient]);
 
+  const activeEntries = custom ? custom.entries : (data ?? []);
+
   const slots = useMemo(
-    () => (data ?? []).filter((e) => e.day === day),
-    [data, day],
+    () => activeEntries.filter((e) => e.day === day),
+    [activeEntries, day],
   );
 
   const lastUpdated = useMemo(() => {
