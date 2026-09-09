@@ -7,6 +7,15 @@ import {
   saveCustomSchedule,
   type CustomSchedule,
 } from "@/lib/customSchedule";
+import {
+  MAX_ACCOUNTS,
+  addAccount,
+  listAccounts,
+  readLocalUser,
+  removeAccount,
+  switchAccount,
+  type LocalUser,
+} from "@/lib/localUser";
 
 type Props = {
   open: boolean;
@@ -16,12 +25,21 @@ type Props = {
 };
 
 export function SidePanel({ open, onClose, custom, onChange }: Props) {
-  const [view, setView] = useState<"menu" | "add">("menu");
+  const [view, setView] = useState<"menu" | "add" | "accounts">("menu");
   const [year, setYear] = useState("");
   const [degree, setDegree] = useState("");
   const [section, setSection] = useState("");
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [accounts, setAccounts] = useState<LocalUser[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [newName, setNewName] = useState("");
+  const [accError, setAccError] = useState<string | null>(null);
+
+  const refreshAccounts = () => {
+    setAccounts(listAccounts());
+    setActiveId(readLocalUser()?.id ?? null);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -31,7 +49,11 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
     setSection(saved?.section ?? "");
     setView("menu");
     setError(null);
+    setAccError(null);
+    setNewName("");
+    refreshAccounts();
   }, [open]);
+
 
   const submit = () => {
     const entries = parseScheduleText(text);
