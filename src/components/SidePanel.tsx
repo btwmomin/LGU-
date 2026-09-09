@@ -169,7 +169,7 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                 <span>
                   Give suggestions on WhatsApp
                   <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
-                    Chat with 0339 8051234
+                    Chat directly with the admin
                   </span>
                 </span>
               </a>

@@ -7,6 +7,7 @@ import { readOffline, saveOffline } from "@/lib/offline";
 import { Link } from "@tanstack/react-router";
 import { SidePanel } from "@/components/SidePanel";
 import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -174,6 +175,7 @@ function Index() {
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggle />
             <Link
               to="/profile"
               aria-label="My account"
