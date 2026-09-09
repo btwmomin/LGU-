@@ -105,37 +105,58 @@ function AuthPage() {
         <form onSubmit={submit} className="mt-6 flex flex-col gap-3">
           {mode === "signup" && (
             <>
-              <input
-                className={input}
-                placeholder="Full name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-              />
-              <input
-                className={input}
-                placeholder="Roll number"
-                value={rollNo}
-                onChange={(e) => setRollNo(e.target.value)}
-              />
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                  Full name
+                </label>
+                <input
+                  className={input}
+                  placeholder="Enter your full name"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                  Roll number
+                </label>
+                <input
+                  className={input}
+                  placeholder="Enter your roll number"
+                  value={rollNo}
+                  onChange={(e) => setRollNo(e.target.value)}
+                />
+              </div>
             </>
           )}
-          <input
-            className={input}
-            type="email"
-            required
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <input
-            className={input}
-            type="password"
-            required
-            minLength={6}
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          <div>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">
+              Email
+            </label>
+            <input
+              className={input}
+              type="email"
+              required
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-muted-foreground">
+              Password
+            </label>
+            <input
+              className={input}
+              type="password"
+              required
+              minLength={6}
+              placeholder="Create a password (min 6 characters)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
 
           {err && <p className="text-sm text-destructive">{err}</p>}
           {msg && <p className="text-sm text-success">{msg}</p>}
