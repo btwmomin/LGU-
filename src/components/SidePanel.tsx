@@ -260,9 +260,18 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                       setAccError(res.reason ?? "Couldn't add that profile.");
                       return;
                     }
+                    const added = res.user?.name ?? newName.trim();
                     setNewName("");
                     refreshAccounts();
+                    loadForm();
+                    onChange(readCustomSchedule());
+                    setPrompt(
+                      `Welcome ${added}! Add and link a schedule to this profile — it will be saved just for ${added}.`,
+                    );
+                    setError(null);
+                    setView("add");
                   }}
+
                   disabled={accounts.length >= MAX_ACCOUNTS}
                   className="mt-2 w-full rounded-xl bg-[image:var(--gradient-accent)] px-4 py-2.5 text-sm font-bold text-accent-foreground disabled:opacity-50"
                 >
