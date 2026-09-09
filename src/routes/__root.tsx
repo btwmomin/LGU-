@@ -104,6 +104,12 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('lgu-theme')==='light')document.documentElement.classList.add('light')}catch(e){}",
+          }}
+        />
         <HeadContent />
       </head>
       <body>
