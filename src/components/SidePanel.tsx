@@ -156,6 +156,25 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                 Edit my details
               </Link>
 
+              <a
+                href="https://wa.me/923398051234?text=Hi%20Admin%20Momin%2C%20I%20have%20a%20suggestion%20for%20the%20schedule%20app%3A%20"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={onClose}
+                className="flex items-center gap-3 rounded-2xl border border-success/40 bg-success/10 px-4 py-3.5 text-sm font-semibold text-card-foreground transition-colors hover:bg-success/20"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-success">
+                  <path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.94.53 3.76 1.45 5.32L2 22l4.98-1.6a9.8 9.8 0 0 0 5.06 1.4c5.44 0 9.84-4.4 9.84-9.84S17.48 2 12.04 2Zm0 17.84c-1.6 0-3.1-.44-4.38-1.2l-.32-.18-2.96.94.96-2.88-.2-.34a7.96 7.96 0 0 1-1.24-4.3c0-4.42 3.6-8.02 8.04-8.02 4.42 0 8.02 3.6 8.02 8.02s-3.6 8.02-8.02 8.02Zm4.4-5.98c-.24-.12-1.42-.7-1.64-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.44-1.34-1.68-.14-.24-.02-.36.1-.48.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.4-.4-.54-.41h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.19 1.1.16 1.52.1.46-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z" />
+                </svg>
+                <span>
+                  Give suggestions on WhatsApp
+                  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                    Chat with 0339 8051234
+                  </span>
+                </span>
+              </a>
+
+
 
               {custom && (
                 <div className="mt-3 rounded-2xl border border-dashed border-border p-4">
