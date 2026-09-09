@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { DAYS, formatTime12, type Day, type Entry } from "@/data/schedule";
 import { readOffline, saveOffline } from "@/lib/offline";
 import { Link } from "@tanstack/react-router";
+import { SidePanel } from "@/components/SidePanel";
+import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -84,10 +86,13 @@ function BreakCard({ e }: { e: Entry }) {
 
 function Index() {
   const [day, setDay] = useState<Day>("Monday");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [custom, setCustom] = useState<CustomSchedule | null>(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     setDay(todayDay());
+    setCustom(readCustomSchedule());
   }, []);
 
   const cached = useMemo(() => readOffline<Entry[]>("schedule"), []);
@@ -117,9 +122,11 @@ function Index() {
     };
   }, [queryClient]);
 
+  const activeEntries = custom ? custom.entries : (data ?? []);
+
   const slots = useMemo(
-    () => (data ?? []).filter((e) => e.day === day),
-    [data, day],
+    () => activeEntries.filter((e) => e.day === day),
+    [activeEntries, day],
   );
 
   const lastUpdated = useMemo(() => {
@@ -134,15 +141,36 @@ function Index() {
 
   return (
     <main className="min-h-screen bg-background pb-16">
+      <SidePanel
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        custom={custom}
+        onChange={setCustom}
+      />
       <header className="sticky top-0 z-10 border-b border-border bg-background/85 backdrop-blur-xl">
         <div className="mx-auto max-w-xl px-4 pt-5 pb-3">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+            <button
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open menu"
+              className="shrink-0 rounded-full border border-border bg-secondary p-2.5 text-secondary-foreground transition-colors hover:bg-accent/15"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
             <div className="min-w-0">
-              <span className="inline-flex items-center rounded-xl bg-[image:var(--gradient-accent)] px-3 py-1.5 text-sm font-bold tracking-tight text-accent-foreground">
-                BSCS Section G
+              <span className="inline-flex max-w-full items-center truncate rounded-xl bg-[image:var(--gradient-accent)] px-3 py-1.5 text-sm font-bold tracking-tight text-accent-foreground">
+                {custom
+                  ? [custom.degree, custom.section && `Section ${custom.section}`]
+                      .filter(Boolean)
+                      .join(" ") || "My Schedule"
+                  : "BSCS Section G"}
               </span>
               <p className="mt-2 truncate text-xs text-muted-foreground">
-                LGU · Batch Fa 2026 · Section & Schedule
+                {custom
+                  ? [custom.year, "Saved on this device"].filter(Boolean).join(" · ")
+                  : "LGU · Batch Fa 2026 · Section & Schedule"}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -181,7 +209,9 @@ function Index() {
               className={`h-2 w-2 rounded-full ${error ? "bg-destructive" : "bg-success shadow-[0_0_8px_var(--success)]"}`}
             />
             <span className="text-[11px] text-muted-foreground">
-              {error
+              {custom
+                ? `Your schedule · saved ${new Date(custom.savedAt).toLocaleDateString([], { day: "numeric", month: "short" })}`
+                : error
                 ? data?.length
                   ? "Offline · showing your saved copy"
                   : "Couldn't load the schedule"
@@ -227,7 +257,7 @@ function Index() {
           )}
         </h1>
 
-        {isLoading ? (
+        {isLoading && !custom ? (
           <div className="flex flex-col gap-3">
             {[0, 1, 2].map((i) => (
               <div
