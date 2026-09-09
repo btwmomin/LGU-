@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { DAYS, formatTime12, type Day, type Entry } from "@/data/schedule";
 import { readOffline, saveOffline } from "@/lib/offline";
 import { Link } from "@tanstack/react-router";
+import { SidePanel } from "@/components/SidePanel";
+import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -84,10 +86,13 @@ function BreakCard({ e }: { e: Entry }) {
 
 function Index() {
   const [day, setDay] = useState<Day>("Monday");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [custom, setCustom] = useState<CustomSchedule | null>(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     setDay(todayDay());
+    setCustom(readCustomSchedule());
   }, []);
 
   const cached = useMemo(() => readOffline<Entry[]>("schedule"), []);
