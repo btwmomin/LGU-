@@ -96,7 +96,7 @@ function Index() {
     queryKey: ["schedule"],
     queryFn: fetchSchedule,
     initialData: cached?.value,
-    initialDataUpdatedAt: cached?.savedAt,
+    initialDataUpdatedAt: () => cached?.savedAt,
   });
 
   useEffect(() => {
