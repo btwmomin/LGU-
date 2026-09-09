@@ -204,6 +204,8 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                         onClick={() => {
                           switchAccount(a.id);
                           refreshAccounts();
+                          loadForm();
+                          onChange(readCustomSchedule());
                         }}
                         className="flex-1 text-left"
                       >
@@ -212,8 +214,10 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                         </span>
                         <span className="block text-xs text-muted-foreground">
                           {isActive ? "Signed in" : "Tap to switch"}
+                          {readCustomSchedule(a.id) ? " · schedule linked" : " · no schedule yet"}
                         </span>
                       </button>
+
                       <button
                         aria-label={`Remove ${a.name}`}
                         onClick={() => {
