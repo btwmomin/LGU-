@@ -121,13 +121,32 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                 </span>
               </button>
 
+              <button
+                onClick={() => {
+                  refreshAccounts();
+                  setAccError(null);
+                  setView("accounts");
+                }}
+                className="rounded-2xl border border-border bg-secondary px-4 py-3.5 text-left text-sm font-semibold text-secondary-foreground transition-colors hover:bg-accent/15"
+              >
+                My accounts
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                  {accounts.length
+                    ? `${accounts.length} of ${MAX_ACCOUNTS} profiles · ${
+                        accounts.find((a) => a.id === activeId)?.name ?? "none selected"
+                      }`
+                    : "No profile yet — add one"}
+                </span>
+              </button>
+
               <Link
                 to="/profile"
                 onClick={onClose}
                 className="rounded-2xl border border-border bg-secondary px-4 py-3.5 text-sm font-semibold text-secondary-foreground transition-colors hover:bg-accent/15"
               >
-                My account
+                Edit my details
               </Link>
+
 
               {custom && (
                 <div className="mt-3 rounded-2xl border border-dashed border-border p-4">
