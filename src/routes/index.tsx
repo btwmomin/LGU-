@@ -58,7 +58,7 @@ function ClassCard({ e }: { e: Entry }) {
         <p className="mt-1 truncate text-sm text-muted-foreground">{e.teacher}</p>
       )}
       <p className="mt-3 text-sm font-medium text-accent">
-        {e.start_time} – {e.end_time}
+        {formatTime12(e.start_time)} – {formatTime12(e.end_time)}
       </p>
     </article>
   );
@@ -75,7 +75,7 @@ function BreakCard({ e }: { e: Entry }) {
           </p>
         </div>
         <p className="shrink-0 text-sm font-medium text-muted-foreground">
-          {e.start_time} – {e.end_time}
+          {formatTime12(e.start_time)} – {formatTime12(e.end_time)}
         </p>
       </div>
     </article>
