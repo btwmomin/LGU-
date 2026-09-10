@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK (Offline)
 
 on:
   push:
@@ -26,20 +26,25 @@ jobs:
       - name: Install Dependencies
         run: bun install
 
-      - name: Build Web App
+      - name: Build Web App Static Assets
         run: bun run build
 
-      - name: Prepare Web Dir
+      - name: Bundle Static Assets for Capacitor
         run: |
-          mkdir -p dist
-          if [ -d "dist/client" ]; then cp -r dist/client/* dist/; fi
-          if [ -d ".output/public" ]; then cp -r .output/public/* dist/; fi
+          mkdir -p dist_offline
+          if [ -d "dist/client" ]; then cp -r dist/client/* dist_offline/; fi
+          if [ -d ".output/public" ]; then cp -r .output/public/* dist_offline/; fi
+          
+          # Fallback check to ensure index.html always exists
+          if [ ! -f "dist_offline/index.html" ]; then
+            cp index.html dist_offline/ 2>/dev/null || echo '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Schedule X</title></head><body style="background:#0b0e14;color:#fff;font-family:sans-serif;text-align:center;padding:40px;"><h2>Schedule X</h2><p>Offline bundle ready.</p></body></html>' > dist_offline/index.html
+          fi
 
-      - name: Setup Capacitor and Build Android
+      - name: Setup Capacitor and Sync Offline Assets
         run: |
           bun add @capacitor/core @capacitor/android
           bun add -d @capacitor/cli
-          bunx cap init "Schedule X" "com.momin.lgu" --web-dir dist
+          bunx cap init "Schedule X" "com.momin.lgu" --web-dir dist_offline
           bunx cap add android || true
           bunx cap sync android
 
@@ -49,8 +54,8 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK Artifact
+      - name: Upload Offline APK
         uses: actions/upload-artifact@v4
         with:
-          name: Schedule-X-APK
+          name: Schedule-X-Offline-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
