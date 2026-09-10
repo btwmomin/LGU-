@@ -17,11 +17,11 @@ jobs:
         with:
           bun-version: latest
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
-          java-version: '17'
+          java-version: '21'
 
       - name: Install Dependencies
         run: bun install
@@ -29,11 +29,17 @@ jobs:
       - name: Build Web App
         run: bun run build
 
+      - name: Prepare Web Dir
+        run: |
+          mkdir -p dist
+          if [ -d "dist/client" ]; then cp -r dist/client/* dist/; fi
+          if [ -d ".output/public" ]; then cp -r .output/public/* dist/; fi
+
       - name: Setup Capacitor and Build Android
         run: |
           bun add @capacitor/core @capacitor/android
           bun add -d @capacitor/cli
-          bunx cap init "LGU App" "com.momin.lgu" --web-dir dist
+          bunx cap init "Schedule X" "com.momin.lgu" --web-dir dist
           bunx cap add android || true
           bunx cap sync android
 
@@ -46,5 +52,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: lgu-app-debug
+          name: Schedule-X-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
