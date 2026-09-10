@@ -1,23 +1,7 @@
 import { useState } from "react";
 import { parseScheduleText } from "@/lib/parseSchedule";
 import { saveCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
-import { addAccount, listAccounts } from "@/lib/localUser";
-
-const FLAG_KEY = "lgu-onboarded-v1";
-
-export function isOnboarded(): boolean {
-  try {
-    return localStorage.getItem(FLAG_KEY) === "1";
-  } catch {
-    return true;
-  }
-}
-
-function markOnboarded() {
-  try {
-    localStorage.setItem(FLAG_KEY, "1");
-  } catch {}
-}
+import { addAccount, listAccounts, switchAccount } from "@/lib/localUser";
 
 type Props = {
   onDone: (custom: CustomSchedule | null) => void;
@@ -35,21 +19,9 @@ export function Onboarding({ onDone }: Props) {
   const inputClass =
     "w-full rounded-xl border border-border bg-secondary px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-accent";
 
-  const finish = (custom: CustomSchedule | null) => {
-    const trimmed = name.trim();
-    if (trimmed) {
-      const exists = listAccounts().some(
-        (a) => a.name.toLowerCase() === trimmed.toLowerCase(),
-      );
-      if (!exists) addAccount(trimmed);
-    }
-    if (custom) saveCustomSchedule(custom);
-    markOnboarded();
-    onDone(custom);
-  };
-
   const submit = () => {
-    if (!name.trim()) {
+    const trimmed = name.trim();
+    if (!trimmed) {
       setError("Please add your name.");
       return;
     }
@@ -68,13 +40,22 @@ export function Onboarding({ onDone }: Props) {
       );
       return;
     }
-    finish({
+
+    const existing = listAccounts().find(
+      (a) => a.name.toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (existing) switchAccount(existing.id);
+    else addAccount(trimmed);
+
+    const custom: CustomSchedule = {
       year: year.trim(),
       degree: degree.trim(),
       section: section.trim(),
       entries,
       savedAt: Date.now(),
-    });
+    };
+    saveCustomSchedule(custom);
+    onDone(custom);
   };
 
   return (
@@ -82,8 +63,8 @@ export function Onboarding({ onDone }: Props) {
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
         {step === "welcome" ? (
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <span className="rounded-2xl bg-[image:var(--gradient-accent)] px-4 py-2 text-lg font-bold tracking-tight text-accent-foreground">
-              LGU Section & Schedule
+            <span className="rounded-2xl bg-[image:var(--gradient-accent)] px-5 py-2.5 text-xl font-bold tracking-tight text-accent-foreground">
+              Schedule X
             </span>
             <h1 className="mt-8 text-3xl font-bold tracking-tight text-foreground">
               Welcome 👋
@@ -166,7 +147,7 @@ export function Onboarding({ onDone }: Props) {
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   rows={8}
-                  placeholder="Paste your timetable here (like the text from the LGU portal) — we'll arrange it into a clean schedule for you."
+                  placeholder="Paste your timetable here (like the text from your university portal) — we'll arrange it into a clean schedule for you."
                   className={`${inputClass} resize-none`}
                 />
               </div>
@@ -182,18 +163,6 @@ export function Onboarding({ onDone }: Props) {
                 className="rounded-2xl bg-[image:var(--gradient-accent)] px-4 py-3.5 text-sm font-bold text-accent-foreground transition-transform active:scale-95"
               >
                 Save my schedule
-              </button>
-              <button
-                onClick={() => {
-                  if (!name.trim()) {
-                    setError("Please add your name first.");
-                    return;
-                  }
-                  finish(null);
-                }}
-                className="rounded-2xl border border-border bg-secondary px-4 py-3 text-sm font-medium text-secondary-foreground"
-              >
-                Skip — use the default BSCS Section G schedule
               </button>
             </div>
           </div>

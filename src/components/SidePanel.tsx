@@ -35,7 +35,6 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [accError, setAccError] = useState<string | null>(null);
-
   const [prompt, setPrompt] = useState<string | null>(null);
 
   const loadForm = () => {
@@ -61,8 +60,6 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
     setPrompt(null);
     refreshAccounts();
   }, [open]);
-
-
 
   const submit = () => {
     const entries = parseScheduleText(text);
@@ -103,7 +100,7 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
       >
         <div className="flex items-center justify-between border-b border-border px-4 py-4">
           <p className="text-sm font-bold tracking-tight text-card-foreground">
-            {view === "menu" ? "Menu" : view === "add" ? "Add your schedule" : "My accounts"}
+            {view === "menu" ? "Menu" : view === "add" ? "Schedule for this profile" : "My profiles"}
           </p>
 
           <button
@@ -121,16 +118,6 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
           {view === "menu" ? (
             <div className="flex flex-col gap-2">
               <button
-                onClick={() => setView("add")}
-                className="rounded-2xl border border-border bg-secondary px-4 py-3.5 text-left text-sm font-semibold text-secondary-foreground transition-colors hover:bg-accent/15"
-              >
-                Add your schedule manually
-                <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                  Paste your timetable text and we'll arrange it
-                </span>
-              </button>
-
-              <button
                 onClick={() => {
                   refreshAccounts();
                   setAccError(null);
@@ -138,10 +125,10 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                 }}
                 className="rounded-2xl border border-border bg-secondary px-4 py-3.5 text-left text-sm font-semibold text-secondary-foreground transition-colors hover:bg-accent/15"
               >
-                My accounts
+                My profiles
                 <span className="mt-1 block text-xs font-normal text-muted-foreground">
                   {accounts.length
-                    ? `${accounts.length} of ${MAX_ACCOUNTS} profiles · ${
+                    ? `Switch profile · ${
                         accounts.find((a) => a.id === activeId)?.name ?? "none selected"
                       }`
                     : "No profile yet — add one"}
@@ -174,28 +161,39 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                 </span>
               </a>
 
-
-
               {custom && (
                 <div className="mt-3 rounded-2xl border border-dashed border-border p-4">
-                  <p className="text-xs text-muted-foreground">Using your saved schedule</p>
+                  <p className="text-xs text-muted-foreground">This profile's schedule</p>
                   <p className="mt-1 text-sm font-semibold text-card-foreground">
                     {[custom.degree, custom.year, custom.section].filter(Boolean).join(" · ") ||
-                      "Custom timetable"}
+                      "My timetable"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {custom.entries.filter((e) => e.kind === "class").length} classes saved on this
                     device
                   </p>
-                  <button
-                    onClick={() => {
-                      clearCustomSchedule();
-                      onChange(null);
-                    }}
-                    className="mt-3 rounded-xl border border-destructive/40 px-3 py-2 text-xs font-semibold text-destructive"
-                  >
-                    Remove and use default
-                  </button>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      onClick={() => {
+                        loadForm();
+                        setPrompt(null);
+                        setError(null);
+                        setView("add");
+                      }}
+                      className="rounded-xl border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground"
+                    >
+                      Replace schedule
+                    </button>
+                    <button
+                      onClick={() => {
+                        clearCustomSchedule();
+                        onChange(null);
+                      }}
+                      className="rounded-xl border border-destructive/40 px-3 py-2 text-xs font-semibold text-destructive"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -209,58 +207,74 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                 )}
                 {accounts.map((a) => {
                   const isActive = a.id === activeId;
+                  const hasSchedule = !!readCustomSchedule(a.id);
                   return (
                     <div
                       key={a.id}
-                      className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
+                      className={`rounded-2xl border px-4 py-3 ${
                         isActive ? "border-accent bg-accent/10" : "border-border bg-secondary"
                       }`}
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[image:var(--gradient-accent)] text-sm font-bold text-accent-foreground">
-                        {a.name.trim().charAt(0).toUpperCase()}
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[image:var(--gradient-accent)] text-sm font-bold text-accent-foreground">
+                          {a.name.trim().charAt(0).toUpperCase()}
+                        </span>
+                        <button
+                          onClick={() => {
+                            switchAccount(a.id);
+                            refreshAccounts();
+                            loadForm();
+                            onChange(readCustomSchedule());
+                            onClose();
+                          }}
+                          className="flex-1 text-left"
+                        >
+                          <span className="block text-sm font-semibold text-card-foreground">
+                            {a.name}
+                          </span>
+                          <span className="block text-xs text-muted-foreground">
+                            {isActive ? "Using this profile" : "Tap to switch"}
+                            {hasSchedule ? " · schedule linked" : " · no schedule yet"}
+                          </span>
+                        </button>
+
+                        <button
+                          aria-label={`Remove ${a.name}`}
+                          onClick={() => {
+                            clearCustomSchedule(a.id);
+                            removeAccount(a.id);
+                            refreshAccounts();
+                            loadForm();
+                            onChange(readCustomSchedule());
+                          }}
+                          className="rounded-lg border border-destructive/40 px-2 py-1 text-[11px] font-semibold text-destructive"
+                        >
+                          Remove
+                        </button>
+                      </div>
+
                       <button
                         onClick={() => {
                           switchAccount(a.id);
                           refreshAccounts();
                           loadForm();
-                          onChange(readCustomSchedule());
+                          setPrompt(
+                            `This schedule will be saved just for ${a.name}.`,
+                          );
+                          setError(null);
+                          setView("add");
                         }}
-                        className="flex-1 text-left"
+                        className="mt-3 w-full rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-card-foreground"
                       >
-                        <span className="block text-sm font-semibold text-card-foreground">
-                          {a.name}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {isActive ? "Signed in" : "Tap to switch"}
-                          {readCustomSchedule(a.id) ? " · schedule linked" : " · no schedule yet"}
-                        </span>
+                        {hasSchedule ? "Change schedule" : "Add schedule"}
                       </button>
-
-                      <button
-                        aria-label={`Remove ${a.name}`}
-                        onClick={() => {
-                          clearCustomSchedule(a.id);
-                          removeAccount(a.id);
-                          refreshAccounts();
-                          loadForm();
-                          onChange(readCustomSchedule());
-                        }}
-                        className="rounded-lg border border-destructive/40 px-2 py-1 text-[11px] font-semibold text-destructive"
-                      >
-                        Remove
-                      </button>
-
                     </div>
                   );
                 })}
               </div>
 
               <div className="rounded-2xl border border-dashed border-border p-4">
-                <p className="text-xs font-semibold text-card-foreground">Add account</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {accounts.length}/{MAX_ACCOUNTS} profiles used on this device
-                </p>
+                <p className="text-xs font-semibold text-card-foreground">Add profile</p>
                 <input
                   value={newName}
                   onChange={(e) => {
@@ -285,16 +299,15 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                     loadForm();
                     onChange(readCustomSchedule());
                     setPrompt(
-                      `Welcome ${added}! Add and link a schedule to this profile — it will be saved just for ${added}.`,
+                      `Welcome ${added}! Add a schedule for this profile — it will be saved just for ${added}.`,
                     );
                     setError(null);
                     setView("add");
                   }}
-
                   disabled={accounts.length >= MAX_ACCOUNTS}
                   className="mt-2 w-full rounded-xl bg-[image:var(--gradient-accent)] px-4 py-2.5 text-sm font-bold text-accent-foreground disabled:opacity-50"
                 >
-                  Add account
+                  Add profile
                 </button>
               </div>
 
@@ -306,7 +319,6 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
               </button>
             </div>
           ) : (
-
             <div className="flex flex-col gap-3">
               {prompt && (
                 <p className="rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-xs text-card-foreground">
@@ -314,7 +326,6 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                 </p>
               )}
               <div>
-
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">
                   Degree
                 </label>
@@ -394,7 +405,6 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
           </p>
         </div>
       </aside>
-
     </>
   );
 }

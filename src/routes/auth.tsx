@@ -6,13 +6,13 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Sign in — BSCS Section G Schedule" },
+      { title: "Sign in — Schedule X" },
       {
         name: "description",
         content:
-          "Enter your name to use the BSCS Section G timetable app on this device.",
+          "Enter your name to use Schedule X, your offline class timetable on this device.",
       },
-      { property: "og:title", content: "Sign in — BSCS Section G Schedule" },
+      { property: "og:title", content: "Sign in — Schedule X" },
       {
         property: "og:description",
         content: "Enter your name to start using your class schedule.",

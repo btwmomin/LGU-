@@ -6,12 +6,12 @@ import { clearOffline } from "@/lib/offline";
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
     meta: [
-      { title: "My details — BSCS Section G" },
+      { title: "My details — Schedule X" },
       {
         name: "description",
-        content: "Your name, saved on this device for the BSCS Section G schedule app.",
+        content: "Your name, saved on this device in Schedule X.",
       },
-      { property: "og:title", content: "My details — BSCS Section G" },
+      { property: "og:title", content: "My details — Schedule X" },
       {
         property: "og:description",
         content: "Your name saved on this device.",
@@ -38,7 +38,7 @@ function ProfilePage() {
   function signOut() {
     clearLocalUser();
     clearOffline("profile");
-    navigate({ to: "/auth", replace: true });
+    navigate({ to: "/", replace: true });
   }
 
   return (

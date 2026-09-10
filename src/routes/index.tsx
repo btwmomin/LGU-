@@ -1,29 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { DAYS, formatTime12, type Day, type Entry } from "@/data/schedule";
-import { readOffline, saveOffline } from "@/lib/offline";
 import { Link } from "@tanstack/react-router";
 import { SidePanel } from "@/components/SidePanel";
 import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Onboarding, isOnboarded } from "@/components/Onboarding";
+import { Onboarding } from "@/components/Onboarding";
+import { readLocalUser } from "@/lib/localUser";
 
 export const Route = createFileRoute("/")({
+  ssr: false,
   head: () => ({
     meta: [
-      { title: "LGU Section & Schedule — BSCS Section G" },
+      { title: "Schedule X — Your offline class timetable" },
       {
         name: "description",
         content:
-          "Live class timetable for LGU BSCS Section G, Fall 2026: subjects, teachers, timings, rooms and breaks.",
+          "Schedule X keeps your class timetable on your phone: subjects, teachers, timings, rooms and breaks, fully offline.",
       },
-      { property: "og:title", content: "LGU Section & Schedule — BSCS Section G" },
+      { property: "og:title", content: "Schedule X — Your offline class timetable" },
       {
         property: "og:description",
-        content: "Live class timetable for LGU BSCS Section G, Fall 2026.",
+        content: "Your class timetable, saved on your device and available offline.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Index,
@@ -32,16 +33,6 @@ export const Route = createFileRoute("/")({
 function todayDay(): Day {
   const name = new Date().toLocaleDateString("en-US", { weekday: "long" });
   return (DAYS as string[]).includes(name) ? (name as Day) : "Monday";
-}
-
-async function fetchSchedule(): Promise<Entry[]> {
-  const { data, error } = await supabase
-    .from("schedule_entries")
-    .select("*")
-    .order("day")
-    .order("sort_order");
-  if (error) throw error;
-  return (data ?? []) as Entry[];
 }
 
 function ClassCard({ e }: { e: Entry }) {
@@ -90,72 +81,31 @@ function Index() {
   const [day, setDay] = useState<Day>("Monday");
   const [menuOpen, setMenuOpen] = useState(false);
   const [custom, setCustom] = useState<CustomSchedule | null>(null);
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const queryClient = useQueryClient();
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     setDay(todayDay());
-    if (!isOnboarded()) {
-      setShowOnboarding(true);
-      return;
-    }
-    setCustom(readCustomSchedule());
+    setCustom(readLocalUser() ? readCustomSchedule() : null);
+    setReady(true);
   }, []);
 
-  const cached = useMemo(() => readOffline<Entry[]>("schedule"), []);
-
-  const { data, isLoading, isFetching, error, refetch, dataUpdatedAt } = useQuery({
-    queryKey: ["schedule"],
-    queryFn: fetchSchedule,
-    initialData: cached?.value,
-    initialDataUpdatedAt: () => cached?.savedAt,
-  });
-
-  useEffect(() => {
-    if (data?.length) saveOffline("schedule", data);
-  }, [data]);
-
-  useEffect(() => {
-    const channel = supabase
-      .channel("schedule-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "schedule_entries" },
-        () => queryClient.invalidateQueries({ queryKey: ["schedule"] }),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [queryClient]);
-
-  const activeEntries = custom ? custom.entries : (data ?? []);
-
   const slots = useMemo(
-    () => activeEntries.filter((e) => e.day === day),
-    [activeEntries, day],
+    () => (custom?.entries ?? []).filter((e) => e.day === day),
+    [custom, day],
   );
 
-  const lastUpdated = useMemo(() => {
-    const stamps = (data ?? []).map((e) => new Date(e.updated_at).getTime());
-    if (!stamps.length) return null;
-    return new Date(Math.max(...stamps)).toLocaleDateString([], {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  }, [data]);
+  if (!ready) return <main className="min-h-screen bg-background" />;
+
+  if (!custom) {
+    return (
+      <Onboarding
+        onDone={(c) => setCustom(c ?? readCustomSchedule())}
+      />
+    );
+  }
 
   return (
     <main className="min-h-screen bg-background pb-16">
-      {showOnboarding && (
-        <Onboarding
-          onDone={(c) => {
-            setCustom(c ?? readCustomSchedule());
-            setShowOnboarding(false);
-          }}
-        />
-      )}
       <SidePanel
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -176,66 +126,37 @@ function Index() {
             </button>
             <div className="min-w-0">
               <span className="inline-flex max-w-full items-center truncate rounded-xl bg-[image:var(--gradient-accent)] px-3 py-1.5 text-sm font-bold tracking-tight text-accent-foreground">
-                {custom
-                  ? [custom.degree, custom.section && `Section ${custom.section}`]
-                      .filter(Boolean)
-                      .join(" ") || "My Schedule"
-                  : "BSCS Section G"}
+                {[custom.degree, custom.section && `Section ${custom.section}`]
+                  .filter(Boolean)
+                  .join(" ") || "My Schedule"}
               </span>
               <p className="mt-2 truncate text-xs text-muted-foreground">
-                {custom
-                  ? [custom.year, "Saved on this device"].filter(Boolean).join(" · ")
-                  : "LGU · Batch Fa 2026 · Section & Schedule"}
+                {[custom.year, "Saved on this device"].filter(Boolean).join(" · ")}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-            <ThemeToggle />
-            <Link
-              to="/profile"
-              aria-label="My account"
-              className="shrink-0 rounded-full border border-border bg-secondary p-2.5 text-secondary-foreground transition-colors hover:bg-accent/15"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4">
-                <path d="M20 21a8 8 0 1 0-16 0" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-            </Link>
-            <button
-              onClick={() => refetch()}
-              aria-label="Refresh schedule"
-              className="shrink-0 rounded-full border border-border bg-secondary p-2.5 text-secondary-foreground transition-colors hover:bg-accent/15"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
+              <ThemeToggle />
+              <Link
+                to="/profile"
+                aria-label="My account"
+                className="shrink-0 rounded-full border border-border bg-secondary p-2.5 text-secondary-foreground transition-colors hover:bg-accent/15"
               >
-                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-                <path d="M21 3v6h-6" />
-              </svg>
-            </button>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4">
+                  <path d="M20 21a8 8 0 1 0-16 0" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </Link>
             </div>
           </div>
 
           <div className="mt-3 flex items-center gap-2">
-            <span
-              className={`h-2 w-2 rounded-full ${error ? "bg-destructive" : "bg-success shadow-[0_0_8px_var(--success)]"}`}
-            />
+            <span className="h-2 w-2 rounded-full bg-success shadow-[0_0_8px_var(--success)]" />
             <span className="text-[11px] text-muted-foreground">
-              {custom
-                ? `Your schedule · saved ${new Date(custom.savedAt).toLocaleDateString([], { day: "numeric", month: "short" })}`
-                : error
-                ? data?.length
-                  ? "Offline · showing your saved copy"
-                  : "Couldn't load the schedule"
-                : `Live · last updated ${lastUpdated ?? "—"}${
-                    dataUpdatedAt
-                      ? ` · synced ${new Date(dataUpdatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
-                      : ""
-                  }`}
+              Offline · saved{" "}
+              {new Date(custom.savedAt).toLocaleDateString([], {
+                day: "numeric",
+                month: "short",
+              })}
             </span>
           </div>
 
@@ -273,16 +194,7 @@ function Index() {
           )}
         </h1>
 
-        {isLoading && !custom ? (
-          <div className="flex flex-col gap-3">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-24 animate-pulse rounded-2xl border border-border bg-card"
-              />
-            ))}
-          </div>
-        ) : slots.length === 0 ? (
+        {slots.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border px-4 py-10 text-center">
             <p className="text-sm text-muted-foreground">No classes scheduled.</p>
           </div>
