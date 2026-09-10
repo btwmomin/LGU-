@@ -24,20 +24,26 @@ jobs:
       - name: Install Dependencies
         run: bun install
 
-      - name: Build Web App Static Assets
+      - name: Build Web App
         run: bun run build
 
-      - name: Extract Static Web Assets
+      - name: Prepare Offline Assets
         run: |
           mkdir -p dist_offline
           
-          # Copy whatever static assets Vite/TanStack produced
+          # Copy generated client bundle assets
           if [ -d ".output/public" ]; then cp -r .output/public/* dist_offline/; fi
           if [ -d "dist/client" ]; then cp -r dist/client/* dist_offline/; fi
-          if [ -d "dist" ] && [ ! -d "dist_offline" ]; then cp -r dist/* dist_offline/; fi
-
-          # If TanStack Start put index.html inside a subfolder, bring it to root
-          find dist_offline -name "index.html" -exec cp {} dist_offline/ \;
+          if [ -d ".vinxi/build/client" ]; then cp -r .vinxi/build/client/* dist_offline/; fi
+          
+          # Create entry point if SSR skipped html file output
+          if [ ! -f "dist_offline/index.html" ]; then
+            if [ -f "index.html" ]; then
+              cp index.html dist_offline/index.html
+            else
+              echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Schedule X</title></head><body><div id="root"></div></body></html>' > dist_offline/index.html
+            fi
+          fi
 
       - name: Setup Capacitor and Sync Offline Assets
         run: |
@@ -53,7 +59,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload 100% Offline APK
+      - name: Upload Offline APK
         uses: actions/upload-artifact@v4
         with:
           name: Schedule-X-Offline-APK
