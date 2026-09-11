@@ -19,11 +19,11 @@ function keyFor(accountId?: string | null) {
 
 export function readCustomSchedule(accountId?: string | null): CustomSchedule | null {
   const value = readOffline<CustomSchedule>(keyFor(accountId))?.value ?? null;
-  if (!value) return null;
-  // Tag Friday Lab 78 OB lectures with their floor.
+  if (!value || !isBscsSectionG(value)) return value;
+  // Tag Friday Lab 78 lectures with their floor — only for BSCS 1st Semester Section G.
   const entries = value.entries.map((e) =>
-    e.day === "Friday" && e.room === "Lab 78 OB"
-      ? { ...e, room: "Lab 78 OB · Ground Floor" }
+    e.day === "Friday" && e.room && /lab\s*78/i.test(e.room) && !/ground floor/i.test(e.room)
+      ? { ...e, room: `${e.room} · Ground Floor` }
       : e,
   );
   return { ...value, entries };
@@ -31,6 +31,14 @@ export function readCustomSchedule(accountId?: string | null): CustomSchedule | 
 
 export function saveCustomSchedule(value: CustomSchedule, accountId?: string | null) {
   saveOffline(keyFor(accountId), value);
+}
+
+function isBscsSectionG(value: CustomSchedule) {
+  return (
+    /cs/i.test(value.degree) &&
+    /^g$/i.test(value.section.trim()) &&
+    /1/.test(value.year)
+  );
 }
 
 export function clearCustomSchedule(accountId?: string | null) {
