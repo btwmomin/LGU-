@@ -18,7 +18,15 @@ function keyFor(accountId?: string | null) {
 }
 
 export function readCustomSchedule(accountId?: string | null): CustomSchedule | null {
-  return readOffline<CustomSchedule>(keyFor(accountId))?.value ?? null;
+  const value = readOffline<CustomSchedule>(keyFor(accountId))?.value ?? null;
+  if (!value) return null;
+  // Tag Friday Lab 78 OB lectures with their floor.
+  const entries = value.entries.map((e) =>
+    e.day === "Friday" && e.room === "Lab 78 OB"
+      ? { ...e, room: "Lab 78 OB · Ground Floor" }
+      : e,
+  );
+  return { ...value, entries };
 }
 
 export function saveCustomSchedule(value: CustomSchedule, accountId?: string | null) {
