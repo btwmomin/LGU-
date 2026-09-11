@@ -23,5 +23,5 @@ const JOKES = [
 
 export function randomJoke(except?: string): string {
   const pool = JOKES.filter((j) => j !== except);
-  return pool[Math.floor(Math.random() * pool.length)] ?? JOKES[0];
+  return pool[Math.floor(Math.random() * pool.length)] ?? JOKES[0]!;
 }
