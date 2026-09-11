@@ -7,6 +7,8 @@ import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Onboarding } from "@/components/Onboarding";
 import { readLocalUser } from "@/lib/localUser";
+import { toast } from "sonner";
+import { randomJoke } from "@/lib/jokes";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -82,12 +84,27 @@ function Index() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [custom, setCustom] = useState<CustomSchedule | null>(null);
   const [ready, setReady] = useState(false);
+  const lastJoke = useRef<string | undefined>(undefined);
+
+  const showJoke = () => {
+    const joke = randomJoke(lastJoke.current);
+    lastJoke.current = joke;
+    toast("Schedule X says", { description: joke, duration: 5000 });
+  };
 
   useEffect(() => {
     setDay(todayDay());
     setCustom(readLocalUser() ? readCustomSchedule() : null);
     setReady(true);
   }, []);
+
+  // Pop a sarcastic notification shortly after the schedule opens.
+  useEffect(() => {
+    if (!custom) return;
+    const t = setTimeout(showJoke, 4000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [custom === null]);
 
   const slots = useMemo(
     () => (custom?.entries ?? []).filter((e) => e.day === day),
@@ -135,6 +152,16 @@ function Index() {
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
+              <button
+                onClick={showJoke}
+                aria-label="Sarcastic notification"
+                className="shrink-0 rounded-full border border-border bg-secondary p-2.5 text-secondary-foreground transition-colors hover:bg-accent/15"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                </svg>
+              </button>
               <ThemeToggle />
               <Link
                 to="/profile"
