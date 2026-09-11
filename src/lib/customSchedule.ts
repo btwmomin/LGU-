@@ -38,6 +38,14 @@ export function saveCustomSchedule(value: CustomSchedule, accountId?: string | n
   saveOffline(keyFor(accountId), value);
 }
 
+function isBscsSectionG(value: CustomSchedule) {
+  return (
+    /cs/i.test(value.degree) &&
+    /^g$/i.test(value.section.trim()) &&
+    /1/.test(value.year)
+  );
+}
+
 export function clearCustomSchedule(accountId?: string | null) {
   clearOffline(keyFor(accountId));
 }
