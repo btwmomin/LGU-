@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DAYS, formatTime12, type Day, type Entry } from "@/data/schedule";
 import { Link } from "@tanstack/react-router";
 import { SidePanel } from "@/components/SidePanel";
