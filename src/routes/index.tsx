@@ -9,6 +9,13 @@ import { Onboarding } from "@/components/Onboarding";
 import { readLocalUser } from "@/lib/localUser";
 import { toast } from "sonner";
 import { randomJoke } from "@/lib/jokes";
+import { fetchLguTimetable } from "@/lib/lguCheck.functions";
+import {
+  fingerprint,
+  markCheckedToday,
+  readLastCheckDate,
+  todayKey,
+} from "@/lib/lguSync";
 
 export const Route = createFileRoute("/")({
   ssr: false,
