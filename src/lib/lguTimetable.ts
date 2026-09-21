@@ -64,6 +64,8 @@ export function lguHtmlToText(html: string): string {
       while ((span = SPAN_RE.exec(content))) {
         const text = decodeEntities(span[1] ?? "");
         if (!text || /^google code/i.test(text)) continue;
+        // The time span is appended separately below — don't emit it twice.
+        if (TIME_CELL_RE.test(text)) continue;
         lines.push(text);
       }
       if (lines.length === 0) continue;
