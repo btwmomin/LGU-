@@ -3,12 +3,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DAYS, formatTime12, type Day, type Entry } from "@/data/schedule";
 import { Link } from "@tanstack/react-router";
 import { SidePanel } from "@/components/SidePanel";
-import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
+import { readCustomSchedule, saveCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Onboarding } from "@/components/Onboarding";
 import { readLocalUser } from "@/lib/localUser";
 import { toast } from "sonner";
 import { randomJoke } from "@/lib/jokes";
+import { fetchLguTimetable } from "@/lib/lguCheck.functions";
+import {
+  fingerprint,
+  markCheckedToday,
+  readLastCheckDate,
+  todayKey,
+} from "@/lib/lguSync";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -103,6 +110,46 @@ function Index() {
     if (!custom) return;
     const t = setTimeout(showJoke, 4000);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [custom === null]);
+
+  // Daily cross-check against the LGU timetable portal: once per day, when
+  // online, compare the live Section G table with the saved schedule and
+  // auto-update it if the portal changed. Stays silent when offline/failing.
+  useEffect(() => {
+    if (!custom) return;
+    if (readLastCheckDate() === todayKey()) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await fetchLguTimetable();
+        if (cancelled || !result.ok) return;
+        markCheckedToday(todayKey());
+        if (fingerprint(result.entries) === fingerprint(custom.entries)) {
+          toast("Schedule verified", {
+            description: "Matches the LGU portal timetable.",
+            duration: 4000,
+          });
+          return;
+        }
+        const updated = { ...custom, entries: result.entries, savedAt: Date.now() };
+        saveCustomSchedule(updated);
+        if (!cancelled) {
+          setCustom(readCustomSchedule(readLocalUser()?.id));
+          toast.success("Timetable updated", {
+            description: "Synced with the LGU portal — your schedule was out of date.",
+            duration: 6000,
+          });
+        }
+      } catch {
+        /* offline or portal unreachable — try again tomorrow */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [custom === null]);
 
