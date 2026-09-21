@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DAYS, formatTime12, type Day, type Entry } from "@/data/schedule";
 import { Link } from "@tanstack/react-router";
 import { SidePanel } from "@/components/SidePanel";
-import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
+import { readCustomSchedule, saveCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Onboarding } from "@/components/Onboarding";
 import { readLocalUser } from "@/lib/localUser";
