@@ -113,6 +113,46 @@ function Index() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [custom === null]);
 
+  // Daily cross-check against the LGU timetable portal: once per day, when
+  // online, compare the live Section G table with the saved schedule and
+  // auto-update it if the portal changed. Stays silent when offline/failing.
+  useEffect(() => {
+    if (!custom) return;
+    if (readLastCheckDate() === todayKey()) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await fetchLguTimetable();
+        if (cancelled || !result.ok) return;
+        markCheckedToday(todayKey());
+        if (fingerprint(result.entries) === fingerprint(custom.entries)) {
+          toast("Schedule verified", {
+            description: "Matches the LGU portal timetable.",
+            duration: 4000,
+          });
+          return;
+        }
+        const updated = { ...custom, entries: result.entries, savedAt: Date.now() };
+        saveCustomSchedule(updated);
+        if (!cancelled) {
+          setCustom(readCustomSchedule(readLocalUser()?.id));
+          toast.success("Timetable updated", {
+            description: "Synced with the LGU portal — your schedule was out of date.",
+            duration: 6000,
+          });
+        }
+      } catch {
+        /* offline or portal unreachable — try again tomorrow */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [custom === null]);
+
   const slots = useMemo(
     () => (custom?.entries ?? []).filter((e) => e.day === day),
     [custom, day],
