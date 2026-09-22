@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { parseScheduleText } from "@/lib/parseSchedule";
-import { saveCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
+import { SchedulePicker } from "@/components/SchedulePicker";
+import { type CustomSchedule } from "@/lib/customSchedule";
 import { addAccount, listAccounts, switchAccount } from "@/lib/localUser";
 
 type Props = {
@@ -8,54 +8,26 @@ type Props = {
 };
 
 export function Onboarding({ onDone }: Props) {
-  const [step, setStep] = useState<"welcome" | "setup">("welcome");
+  const [step, setStep] = useState<"welcome" | "name" | "schedule">("welcome");
   const [name, setName] = useState("");
-  const [degree, setDegree] = useState("");
-  const [year, setYear] = useState("");
-  const [section, setSection] = useState("");
-  const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const inputClass =
     "w-full rounded-xl border border-border bg-secondary px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-accent";
 
-  const submit = () => {
+  const continueWithName = () => {
     const trimmed = name.trim();
     if (!trimmed) {
       setError("Please add your name.");
       return;
     }
-    if (!degree.trim()) {
-      setError("Please type your degree, e.g. BS CS or BS Cyber Security.");
-      return;
-    }
-    if (!text.trim()) {
-      setError("Paste your timetable text so we can build your schedule.");
-      return;
-    }
-    const entries = parseScheduleText(text);
-    if (!entries.length) {
-      setError(
-        "Couldn't read any classes from that text. Include day names and times.",
-      );
-      return;
-    }
-
     const existing = listAccounts().find(
       (a) => a.name.toLowerCase() === trimmed.toLowerCase(),
     );
     if (existing) switchAccount(existing.id);
     else addAccount(trimmed);
-
-    const custom: CustomSchedule = {
-      year: year.trim(),
-      degree: degree.trim(),
-      section: section.trim(),
-      entries,
-      savedAt: Date.now(),
-    };
-    saveCustomSchedule(custom);
-    onDone(custom);
+    setError(null);
+    setStep("schedule");
   };
 
   return (
@@ -70,100 +42,61 @@ export function Onboarding({ onDone }: Props) {
               Welcome 👋
             </h1>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
-              Your personal class timetable — always on your phone, works fully
-              offline, and made just for your section.
+              Pick your semester, degree and section — we bring your timetable
+              straight from the university and keep it on your phone.
             </p>
             <p className="mt-6 text-xs text-muted-foreground">
               Takes less than a minute to set up.
             </p>
             <button
-              onClick={() => setStep("setup")}
+              onClick={() => setStep("name")}
               className="mt-10 w-full max-w-xs rounded-2xl bg-[image:var(--gradient-accent)] px-4 py-3.5 text-sm font-bold text-accent-foreground transition-transform active:scale-95"
             >
               Get started
             </button>
           </div>
-        ) : (
+        ) : step === "name" ? (
           <div className="flex flex-1 flex-col">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Set up your schedule
+              What should we call you?
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Answer a few basics — everything stays on this device.
+              Your name stays on this device.
             </p>
-
             <div className="mt-6 flex flex-col gap-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                  Your name
-                </label>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Ali Khan"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                  Degree
-                </label>
-                <input
-                  value={degree}
-                  onChange={(e) => setDegree(e.target.value)}
-                  placeholder="e.g. BS CS, BS Cyber Security"
-                  className={inputClass}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                    Year / Semester
-                  </label>
-                  <input
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                    placeholder="1st Semester"
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                    Section
-                  </label>
-                  <input
-                    value={section}
-                    onChange={(e) => setSection(e.target.value)}
-                    placeholder="G"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                  Your timetable text
-                </label>
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  rows={8}
-                  placeholder="Paste your timetable here (like the text from your university portal) — we'll arrange it into a clean schedule for you."
-                  className={`${inputClass} resize-none`}
-                />
-              </div>
-
+              <input
+                value={name}
+                autoFocus
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setError(null);
+                }}
+                placeholder="e.g. Ali Khan"
+                className={inputClass}
+              />
               {error && (
                 <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                   {error}
                 </p>
               )}
-
               <button
-                onClick={submit}
+                onClick={continueWithName}
                 className="rounded-2xl bg-[image:var(--gradient-accent)] px-4 py-3.5 text-sm font-bold text-accent-foreground transition-transform active:scale-95"
               >
-                Save my schedule
+                Continue
               </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-1 flex-col">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              Choose your class
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Select from the university's own lists — no typing needed.
+            </p>
+            <div className="mt-6">
+              <SchedulePicker onSaved={(value) => onDone(value)} />
             </div>
           </div>
         )}

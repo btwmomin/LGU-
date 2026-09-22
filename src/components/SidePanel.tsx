@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { parseScheduleText } from "@/lib/parseSchedule";
+import { SchedulePicker } from "@/components/SchedulePicker";
 import {
   clearCustomSchedule,
   readCustomSchedule,
-  saveCustomSchedule,
   type CustomSchedule,
 } from "@/lib/customSchedule";
 import {
@@ -26,24 +25,11 @@ type Props = {
 
 export function SidePanel({ open, onClose, custom, onChange }: Props) {
   const [view, setView] = useState<"menu" | "add" | "accounts">("menu");
-  const [year, setYear] = useState("");
-  const [degree, setDegree] = useState("");
-  const [section, setSection] = useState("");
-  const [text, setText] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [accounts, setAccounts] = useState<LocalUser[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [accError, setAccError] = useState<string | null>(null);
   const [prompt, setPrompt] = useState<string | null>(null);
-
-  const loadForm = () => {
-    const saved = readCustomSchedule();
-    setYear(saved?.year ?? "");
-    setDegree(saved?.degree ?? "");
-    setSection(saved?.section ?? "");
-    setText("");
-  };
 
   const refreshAccounts = () => {
     setAccounts(listAccounts());
@@ -52,35 +38,12 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    loadForm();
     setView("menu");
-    setError(null);
     setAccError(null);
     setNewName("");
     setPrompt(null);
     refreshAccounts();
   }, [open]);
-
-  const submit = () => {
-    const entries = parseScheduleText(text);
-    if (!entries.length) {
-      setError(
-        "Couldn't read any classes from that text. Paste the timetable with the day names and times included.",
-      );
-      return;
-    }
-    const value: CustomSchedule = {
-      year: year.trim(),
-      degree: degree.trim(),
-      section: section.trim(),
-      entries,
-      savedAt: Date.now(),
-    };
-    saveCustomSchedule(value);
-    onChange(value);
-    setText("");
-    onClose();
-  };
 
   const inputClass =
     "w-full rounded-xl border border-border bg-secondary px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-accent";
@@ -151,7 +114,7 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                 className="flex items-center gap-3 rounded-2xl border border-success/40 bg-success/10 px-4 py-3.5 text-sm font-semibold text-card-foreground transition-colors hover:bg-success/20"
               >
                 <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-success">
-                  <path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.94.53 3.76 1.45 5.32L2 22l4.98-1.6a9.8 9.8 0 0 0 5.06 1.4c5.44 0 9.84-4.4 9.84-9.84S17.48 2 12.04 2Zm0 17.84c-1.6 0-3.1-.44-4.38-1.2l-.32-.18-2.96.94.96-2.88-.2-.34a7.96 7.96 0 0 1-1.24-4.3c0-4.42 3.6-8.02 8.04-8.02 4.42 0 8.02 3.6 8.02 8.02s-3.6 8.02-8.02 8.02Zm4.4-5.98c-.24-.12-1.42-.7-1.64-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.44-1.34-1.68-.14-.24-.02-.36.1-.48.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.4-.4-.54-.41h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.19 1.1.16 1.52.1.46-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z" />
+                  <path d="M12.04 2C6.6 2 2.2 6.4 2.2 11.84c0 1.94.53 3.76 1.45 5.32L2 22l4.98-1.6a9.8 9.8 0 0 0 5.06 1.4c5.44 0 9.84-4.4 9.84-9.84S17.48 2 12.04 2Zm0 17.84c-1.6 0-3.1-.44-4.38-1.2l-.32-.18-2.96.94.96-2.88-.2-.34a7.96 7.96 0 0 1-1.24-4.3c0-4.42 3.6-8.02 8.04 8.02 4.42 0 8.02 3.6 8.02 8.02s-3.6 8.02-8.02 8.02Zm4.4-5.98c-.24-.12-1.42-.7-1.64-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.44-1.34-1.68-.14-.24-.02-.36.1-.48.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.4-.4-.54-.41h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.19 1.1.16 1.52.1.46-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z" />
                 </svg>
                 <span>
                   Give suggestions on WhatsApp
@@ -175,9 +138,7 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                   <div className="mt-3 flex gap-2">
                     <button
                       onClick={() => {
-                        loadForm();
                         setPrompt(null);
-                        setError(null);
                         setView("add");
                       }}
                       className="rounded-xl border border-border bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground"
@@ -223,7 +184,6 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                           onClick={() => {
                             switchAccount(a.id);
                             refreshAccounts();
-                            loadForm();
                             onChange(readCustomSchedule());
                             onClose();
                           }}
@@ -244,7 +204,6 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                             clearCustomSchedule(a.id);
                             removeAccount(a.id);
                             refreshAccounts();
-                            loadForm();
                             onChange(readCustomSchedule());
                           }}
                           className="rounded-lg border border-destructive/40 px-2 py-1 text-[11px] font-semibold text-destructive"
@@ -257,11 +216,9 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                         onClick={() => {
                           switchAccount(a.id);
                           refreshAccounts();
-                          loadForm();
                           setPrompt(
                             `This schedule will be saved just for ${a.name}.`,
                           );
-                          setError(null);
                           setView("add");
                         }}
                         className="mt-3 w-full rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-card-foreground"
@@ -296,12 +253,10 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                     const added = res.user?.name ?? newName.trim();
                     setNewName("");
                     refreshAccounts();
-                    loadForm();
                     onChange(readCustomSchedule());
                     setPrompt(
-                      `Welcome ${added}! Add a schedule for this profile — it will be saved just for ${added}.`,
+                      `Welcome ${added}! Pick a timetable for this profile — it will be saved just for ${added}.`,
                     );
-                    setError(null);
                     setView("add");
                   }}
                   disabled={accounts.length >= MAX_ACCOUNTS}
@@ -325,74 +280,18 @@ export function SidePanel({ open, onClose, custom, onChange }: Props) {
                   {prompt}
                 </p>
               )}
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                  Degree
-                </label>
-                <input
-                  value={degree}
-                  onChange={(e) => setDegree(e.target.value)}
-                  placeholder="e.g. BS CS, BS Cyber Security"
-                  className={inputClass}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                    Year / Semester
-                  </label>
-                  <input
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                    placeholder="e.g. 1st Sem Fa-2026"
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                    Section
-                  </label>
-                  <input
-                    value={section}
-                    onChange={(e) => setSection(e.target.value)}
-                    placeholder="e.g. G"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                  Paste your timetable text
-                </label>
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  rows={10}
-                  placeholder={"Monday\nProgramming Fundamentals\nRoom 21 NB\nKhola Farooq\n11:00 - 12:30\n\nTuesday\n..."}
-                  className={`${inputClass} resize-y font-mono text-xs leading-relaxed`}
-                />
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Copy straight from your university timetable page — day names, subjects, rooms,
-                  teachers and times. We clean it up and add breaks automatically.
-                </p>
-              </div>
-
-              {error && <p className="text-xs text-destructive">{error}</p>}
-
-              <div className="flex gap-2 pt-1">
-                <button
-                  onClick={() => setView("menu")}
-                  className="flex-1 rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground"
-                >
-                  Back
-                </button>
-                <button
-                  onClick={submit}
-                  className="flex-1 rounded-xl bg-[image:var(--gradient-accent)] px-4 py-3 text-sm font-bold text-accent-foreground"
-                >
-                  Save schedule
-                </button>
-              </div>
+              <SchedulePicker
+                onSaved={(value) => {
+                  onChange(value);
+                  onClose();
+                }}
+              />
+              <button
+                onClick={() => setView("menu")}
+                className="rounded-xl border border-border bg-secondary px-4 py-3 text-sm font-semibold text-secondary-foreground"
+              >
+                Back
+              </button>
             </div>
           )}
         </div>

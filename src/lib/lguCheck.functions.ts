@@ -3,14 +3,23 @@ import type { Entry } from "@/data/schedule";
 import { isTimetableEmpty, parseLguTimetable } from "@/lib/lguTimetable";
 
 const BASE = "https://timetable.lgu.edu.pk";
-const SEMESTER = "1st Semester Fa-2026 / Fa-2026";
-const PROGRAM = "1"; // BSCS
-const SECTION = "7"; // Sec G
 const TIMEOUT_MS = 15000;
+
+export type LguOption = { value: string; label: string };
 
 export type LguFetchResult =
   | { ok: true; entries: Entry[]; fetchedAt: string }
   | { ok: false; error: string };
+
+export type LguOptionsResult =
+  | { ok: true; options: LguOption[] }
+  | { ok: false; error: string };
+
+export type LguSelection = {
+  semester: string;
+  program: string;
+  section: string;
+};
 
 /** Accumulate cookies across redirects, since the portal is session-based. */
 function collectCookies(res: Response, jar: string[]) {
@@ -59,44 +68,136 @@ async function fetchFollow(
   throw new Error("Too many redirects");
 }
 
-/**
- * Fetches the live BSCS 1st Semester Section G timetable from the LGU
- * timetable portal and parses it into schedule entries.
- */
-export const fetchLguTimetable = createServerFn({ method: "GET" }).handler(
-  async (): Promise<LguFetchResult> => {
+const FORM_HEADERS = {
+  "content-type": "application/x-www-form-urlencoded",
+  "user-agent":
+    "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Mobile Safari/537.36",
+};
+
+/** Opens a visitor session on the portal and returns its cookie jar. */
+async function openSession(): Promise<string[]> {
+  const jar: string[] = [];
+  await fetchFollow(`${BASE}/Semesters/Semester_pannel.php`, { method: "GET" }, jar);
+  await fetchFollow(
+    `${BASE}/Semesters/index.php`,
+    { method: "POST", headers: FORM_HEADERS, body: "login-btn=1" },
+    jar,
+  );
+  await fetchFollow(`${BASE}/Semesters/Semester_pannel.php`, { method: "GET" }, jar);
+  return jar;
+}
+
+function decode(text: string) {
+  return text
+    .replace(/&amp;/g, "&")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+function parseOptions(html: string): LguOption[] {
+  const out: LguOption[] = [];
+  const re = /<option[^>]*value\s*=\s*['"]([^'"]*)['"][^>]*>([\s\S]*?)(?=<option|<\/select|$)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const value = m[1]!.trim();
+    const label = decode(m[2]!.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
+    if (!value || !label) continue;
+    out.push({ value, label });
+  }
+  return out;
+}
+
+/** The semester list is rendered straight into the panel page. */
+export const listLguSemesters = createServerFn({ method: "GET" }).handler(
+  async (): Promise<LguOptionsResult> => {
     try {
-      const jar: string[] = [];
-      const formHeaders = {
-        "content-type": "application/x-www-form-urlencoded",
-        "user-agent":
-          "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Mobile Safari/537.36",
-      };
-
-      // 1. Open the semester panel (sets up the session).
-      await fetchFollow(`${BASE}/Semesters/Semester_pannel.php`, { method: "GET" }, jar);
-
-      // 2. "Continue to Home Page" — logs the visitor in.
-      const login = await fetchFollow(
-        `${BASE}/Semesters/index.php`,
-        { method: "POST", headers: formHeaders, body: "login-btn=1" },
+      const jar = await openSession();
+      const page = await fetchFollow(
+        `${BASE}/Semesters/Semester_pannel.php`,
+        { method: "GET", headers: FORM_HEADERS },
         jar,
       );
-      if (!login.res.ok) {
-        return { ok: false, error: `Portal login failed (${login.res.status})` };
-      }
+      const html = await page.res.text();
+      const block = /<select[^>]*id=["']semester["'][^>]*>([\s\S]*?)<\/select>/i.exec(html);
+      const options = parseOptions(block?.[1] ?? "");
+      if (!options.length) return { ok: false, error: "No semesters listed on the portal" };
+      return { ok: true, options };
+    } catch (error) {
+      return { ok: false, error: message(error) };
+    }
+  },
+);
 
-      // 3. Reopen the panel with the session, then submit the timetable form.
-      await fetchFollow(`${BASE}/Semesters/Semester_pannel.php`, { method: "GET" }, jar);
+/** Degree programs available for a semester. */
+export const listLguPrograms = createServerFn({ method: "POST" })
+  .inputValidator((input: { semester: string }) => input)
+  .handler(async ({ data }): Promise<LguOptionsResult> => {
+    try {
+      const jar = await openSession();
+      const res = await fetchFollow(
+        `${BASE}/Semesters/ajax.php`,
+        {
+          method: "POST",
+          headers: FORM_HEADERS,
+          body: new URLSearchParams({ semester: data.semester }).toString(),
+        },
+        jar,
+      );
+      const options = parseOptions(await res.res.text());
+      if (!options.length) return { ok: false, error: "No programs found for that semester" };
+      return { ok: true, options };
+    } catch (error) {
+      return { ok: false, error: message(error) };
+    }
+  });
+
+/** Sections available for a semester + program. */
+export const listLguSections = createServerFn({ method: "POST" })
+  .inputValidator((input: { semester: string; program: string }) => input)
+  .handler(async ({ data }): Promise<LguOptionsResult> => {
+    try {
+      const jar = await openSession();
+      const res = await fetchFollow(
+        `${BASE}/Semesters/ajax.php`,
+        {
+          method: "POST",
+          headers: FORM_HEADERS,
+          body: new URLSearchParams({
+            semester: data.semester,
+            program: data.program,
+          }).toString(),
+        },
+        jar,
+      );
+      const options = parseOptions(await res.res.text());
+      if (!options.length) return { ok: false, error: "No sections found for that program" };
+      return { ok: true, options };
+    } catch (error) {
+      return { ok: false, error: message(error) };
+    }
+  });
+
+/**
+ * Fetches the live timetable for the selected semester / program / section
+ * from the LGU timetable portal and parses it into schedule entries.
+ */
+export const fetchLguTimetable = createServerFn({ method: "POST" })
+  .inputValidator((input: LguSelection) => input)
+  .handler(async ({ data }): Promise<LguFetchResult> => {
+    try {
+      const jar = await openSession();
       const page = await fetchFollow(
         `${BASE}/Semesters/semester_info/SEMESTER_TIMETABLE.php`,
         {
           method: "POST",
-          headers: formHeaders,
+          headers: FORM_HEADERS,
           body: new URLSearchParams({
-            semester: SEMESTER,
-            program: PROGRAM,
-            section: SECTION,
+            semester: data.semester,
+            program: data.program,
+            section: data.section,
           }).toString(),
         },
         jar,
@@ -107,20 +208,20 @@ export const fetchLguTimetable = createServerFn({ method: "GET" }).handler(
       }
 
       const html = await page.res.text();
-      if (!/Time Table of/i.test(html) || !/Sec\s*G/i.test(html)) {
-        return { ok: false, error: "Section G timetable not found on the portal" };
+      if (!/Time Table of/i.test(html)) {
+        return { ok: false, error: "That timetable is not published on the portal yet" };
       }
 
       const entries = parseLguTimetable(html);
       if (isTimetableEmpty(entries)) {
-        return { ok: false, error: "Portal showed an empty timetable" };
+        return { ok: false, error: "The portal shows an empty timetable for that section" };
       }
       return { ok: true, entries, fetchedAt: new Date().toISOString() };
     } catch (error) {
-      return {
-        ok: false,
-        error: error instanceof Error ? error.message : "Could not reach the LGU portal",
-      };
+      return { ok: false, error: message(error) };
     }
-  },
-);
+  });
+
+function message(error: unknown) {
+  return error instanceof Error ? error.message : "Could not reach the LGU portal";
+}
