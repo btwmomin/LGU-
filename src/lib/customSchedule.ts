@@ -8,6 +8,12 @@ export type CustomSchedule = {
   section: string;
   entries: Entry[];
   savedAt: number;
+  /** Portal selection used to refresh this schedule (semester text, program id, section id). */
+  source?: {
+    semester: string;
+    program: string;
+    section: string;
+  };
 };
 
 const BASE_KEY = "custom-schedule";
