@@ -109,7 +109,7 @@ export function SidePanel({ open, onClose, onChange }: Props) {
           {view === "profiles" ? (
             <div className="flex min-h-full flex-col">
               <div className="flex flex-col gap-2">
-                {orderedAccounts.map((account, index) => {
+                {orderedAccounts.map((account) => {
                   const isActive = account.id === activeId;
                   const schedule = readCustomSchedule(account.id);
                   return (
@@ -155,7 +155,6 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                           <path d="m9 18 6-6-6-6" />
                         </svg>
                       )}
-                      {index === 0 && isActive ? null : null}
                     </Button>
                   );
                 })}
