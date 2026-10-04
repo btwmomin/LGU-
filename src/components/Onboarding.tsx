@@ -32,7 +32,7 @@ export function Onboarding({ onDone }: Props) {
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-background">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-8">
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
         {step === "welcome" ? (
           <div className="flex flex-1 flex-col items-center justify-center text-center">
             <span className="rounded-2xl bg-[image:var(--gradient-accent)] px-5 py-2.5 text-xl font-bold tracking-tight text-accent-foreground">
