@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DAYS, formatTime12, type Day, type Entry } from "@/data/schedule";
-import { Link } from "@tanstack/react-router";
 import { SidePanel } from "@/components/SidePanel";
 import { readCustomSchedule, saveCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -87,10 +86,11 @@ function BreakCard({ e }: { e: Entry }) {
 }
 
 function Index() {
-  const [day, setDay] = useState<Day>("Monday");
+  const [day, setDay] = useState<Day>(todayDay);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [custom, setCustom] = useState<CustomSchedule | null>(null);
-  const [ready, setReady] = useState(false);
+  const [custom, setCustom] = useState<CustomSchedule | null>(() =>
+    readLocalUser() ? readCustomSchedule() : null,
+  );
   const lastJoke = useRef<string | undefined>(undefined);
 
   const showJoke = () => {
@@ -98,12 +98,6 @@ function Index() {
     lastJoke.current = joke;
     toast("Schedule X says", { description: joke, duration: 5000 });
   };
-
-  useEffect(() => {
-    setDay(todayDay());
-    setCustom(readLocalUser() ? readCustomSchedule() : null);
-    setReady(true);
-  }, []);
 
   // Pop a sarcastic notification shortly after the schedule opens.
   useEffect(() => {
@@ -158,8 +152,6 @@ function Index() {
     [custom, day],
   );
 
-  if (!ready) return <main className="min-h-screen bg-background" />;
-
   if (!custom) {
     return (
       <Onboarding
@@ -169,7 +161,7 @@ function Index() {
   }
 
   return (
-    <main className="min-h-screen bg-background pb-16">
+    <main className="min-h-dvh bg-background pb-[max(2rem,env(safe-area-inset-bottom))]">
       <SidePanel
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -177,7 +169,7 @@ function Index() {
         onChange={setCustom}
       />
       <header className="sticky top-0 z-10 border-b border-border bg-background/85 backdrop-blur-xl">
-        <div className="mx-auto max-w-xl px-4 pt-5 pb-3">
+        <div className="mx-auto max-w-xl px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4 sm:pt-5">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
             <button
               onClick={() => setMenuOpen(true)}
@@ -198,7 +190,7 @@ function Index() {
                 {[custom.year, "Saved on this device"].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 onClick={showJoke}
                 aria-label="Sarcastic notification"
@@ -210,16 +202,6 @@ function Index() {
                 </svg>
               </button>
               <ThemeToggle />
-              <Link
-                to="/profile"
-                aria-label="My account"
-                className="shrink-0 rounded-full border border-border bg-secondary p-2.5 text-secondary-foreground transition-colors hover:bg-accent/15"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4">
-                  <path d="M20 21a8 8 0 1 0-16 0" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </Link>
             </div>
           </div>
 
@@ -234,7 +216,7 @@ function Index() {
             </span>
           </div>
 
-          <nav className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          <nav className="-mx-3 mt-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-4 sm:px-4">
             {DAYS.map((d) => {
               const active = d === day;
               return (
@@ -257,7 +239,7 @@ function Index() {
 
       <section
         key={day}
-        className="mx-auto max-w-xl animate-[fade-slide_260ms_ease-out] px-4 pt-5"
+        className="mx-auto max-w-xl animate-[fade-slide_260ms_ease-out] px-3 pt-4 sm:px-4 sm:pt-5"
       >
         <h1 className="mb-4 text-xl font-bold tracking-tight text-foreground">
           {day}
