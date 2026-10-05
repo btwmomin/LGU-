@@ -102,11 +102,21 @@ export function saveLocalUser(name: string): LocalUser | null {
   return updated;
 }
 
-/** Signs out of (removes) the active account. */
-export function clearLocalUser() {
-  const store = readStore();
-  if (store.activeId) removeAccount(store.activeId);
+/** Signs out of (removes) the active account, keeping other profiles. */
+export function logoutCurrent() {
+  const active = readLocalUser();
+  if (active) removeAccount(active.id);
   else writeStore(EMPTY);
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Signs out of the whole app: forgets every profile on this device. */
+export function logoutAll() {
+  writeStore(EMPTY);
   try {
     window.localStorage.removeItem(KEY);
   } catch {
