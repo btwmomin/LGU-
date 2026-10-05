@@ -169,7 +169,7 @@ function Index() {
         const mins = Math.max(1, Math.round((r.start.getTime() - now) / 60000));
         const body = `Starts in ${mins} min${r.entry.room ? ` · ${r.entry.room}` : ""}`;
         toast(`${r.entry.subject}`, { description: body, duration: 10000 });
-        void notifyClassReminder(r.entry.subject, body, key);
+        void notifyClassReminder(r.entry.subject ?? "Class reminder", body, key);
       }
     };
     tick();
