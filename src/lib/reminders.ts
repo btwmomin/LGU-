@@ -4,19 +4,21 @@ import type { Entry } from "@/data/schedule";
 
 export type ReminderSettings = { enabled: boolean; minutesBefore: number };
 
-export const REMINDER_OPTIONS = [5, 10, 15, 30, 60];
-const DEFAULTS: ReminderSettings = { enabled: false, minutesBefore: 10 };
+/** Reminders always fire this many minutes before class. */
+export const REMINDER_MINUTES = 5;
+const DEFAULTS: ReminderSettings = { enabled: false, minutesBefore: REMINDER_MINUTES };
 
 function keyFor(accountId?: string | null) {
   return `reminders:${accountId ?? readLocalUser()?.id ?? "default"}`;
 }
 
 export function readReminderSettings(accountId?: string | null): ReminderSettings {
-  return { ...DEFAULTS, ...(readOffline<ReminderSettings>(keyFor(accountId))?.value ?? {}) };
+  const saved = readOffline<ReminderSettings>(keyFor(accountId))?.value ?? {};
+  return { ...DEFAULTS, ...saved, minutesBefore: REMINDER_MINUTES };
 }
 
 export function saveReminderSettings(value: ReminderSettings, accountId?: string | null) {
-  saveOffline(keyFor(accountId), value);
+  saveOffline(keyFor(accountId), { ...value, minutesBefore: REMINDER_MINUTES });
 }
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -33,4 +35,32 @@ export function upcomingReminders(entries: Entry[], minutesBefore: number, now =
       return { entry: e, start, fireAt: start.getTime() - minutesBefore * 60_000 };
     })
     .filter((r) => r.start.getTime() > now.getTime());
+}
+
+let swReady: Promise<ServiceWorkerRegistration | null> | null = null;
+
+/** Register the service worker so reminders can notify even when the tab is in the background. */
+export function ensureReminderWorker(): Promise<ServiceWorkerRegistration | null> {
+  if (!swReady) {
+    swReady =
+      typeof navigator !== "undefined" && "serviceWorker" in navigator
+        ? navigator.serviceWorker.register("/sw.js").catch(() => null)
+        : Promise.resolve(null);
+  }
+  return swReady;
+}
+
+/** Show a system notification via the service worker (works on mobile when the app is minimised). */
+export async function notifyClassReminder(title: string, body: string, tag: string) {
+  try {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const reg = await ensureReminderWorker();
+    if (reg) {
+      reg.active?.postMessage({ type: "CLASS_REMINDER", title, body, tag });
+      return;
+    }
+    new Notification(title, { body, icon: "/icon.png", tag });
+  } catch {
+    /* unsupported */
+  }
 }

@@ -48,6 +48,9 @@ export function Onboarding({ onDone }: Props) {
             <p className="mt-6 text-xs text-muted-foreground">
               Takes less than a minute to set up.
             </p>
+            <p className="mt-8 text-xs font-medium tracking-wide text-muted-foreground">
+              Made by Momin
+            </p>
             <button
               onClick={() => setStep("name")}
               className="mt-10 w-full max-w-xs rounded-2xl bg-[image:var(--gradient-accent)] px-4 py-3.5 text-sm font-bold text-accent-foreground transition-transform active:scale-95"

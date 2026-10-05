@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  REMINDER_OPTIONS,
+  REMINDER_MINUTES,
+  ensureReminderWorker,
   readReminderSettings,
   saveReminderSettings,
   type ReminderSettings,
@@ -14,8 +15,11 @@ export function ReminderSettingsPanel({ open, onClose, onChange }: Props) {
   if (!open) return null;
 
   const update = async (next: ReminderSettings) => {
-    if (next.enabled && typeof Notification !== "undefined" && Notification.permission === "default") {
-      try { await Notification.requestPermission(); } catch { /* ignore */ }
+    if (next.enabled) {
+      await ensureReminderWorker();
+      if (typeof Notification !== "undefined" && Notification.permission === "default") {
+        try { await Notification.requestPermission(); } catch { /* ignore */ }
+      }
     }
     setS(next);
     saveReminderSettings(next);
@@ -39,25 +43,8 @@ export function ReminderSettingsPanel({ open, onClose, onChange }: Props) {
           </button>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          For this profile's timetable. Reminders appear while the app is open.
+          Get a notification {REMINDER_MINUTES} minutes before each class in this profile's timetable.
         </p>
-        <p className="mt-4 text-xs font-semibold text-card-foreground">Notify me before class</p>
-        <div className="mt-2 grid grid-cols-5 gap-2">
-          {REMINDER_OPTIONS.map((m) => (
-            <button
-              key={m}
-              disabled={!s.enabled}
-              onClick={() => update({ ...s, minutesBefore: m })}
-              className={`rounded-lg border py-2 text-sm font-medium disabled:opacity-40 ${
-                s.minutesBefore === m
-                  ? "border-transparent bg-[image:var(--gradient-accent)] text-accent-foreground"
-                  : "border-border bg-secondary text-muted-foreground"
-              }`}
-            >
-              {m < 60 ? `${m}m` : "1h"}
-            </button>
-          ))}
-        </div>
         <Button variant="secondary" className="mt-5 h-11 w-full" onClick={onClose}>Done</Button>
       </div>
     </>

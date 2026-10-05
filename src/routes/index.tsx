@@ -8,7 +8,7 @@ import { Onboarding } from "@/components/Onboarding";
 import { readLocalUser } from "@/lib/localUser";
 import { toast } from "sonner";
 import { randomJoke } from "@/lib/jokes";
-import { readReminderSettings, upcomingReminders, type ReminderSettings } from "@/lib/reminders";
+import { ensureReminderWorker, notifyClassReminder, readReminderSettings, upcomingReminders, type ReminderSettings } from "@/lib/reminders";
 import { ReminderSettingsPanel } from "@/components/ReminderSettingsPanel";
 import { fetchLguTimetable } from "@/lib/lguCheck.functions";
 import {
@@ -158,6 +158,7 @@ function Index() {
   // Class reminders for the active profile's schedule.
   useEffect(() => {
     if (!custom || !reminders.enabled) return;
+    void ensureReminderWorker();
     const fired = new Set<string>();
     const tick = () => {
       const now = Date.now();
@@ -168,11 +169,7 @@ function Index() {
         const mins = Math.max(1, Math.round((r.start.getTime() - now) / 60000));
         const body = `Starts in ${mins} min${r.entry.room ? ` · ${r.entry.room}` : ""}`;
         toast(`${r.entry.subject}`, { description: body, duration: 10000 });
-        try {
-          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-            new Notification(`${r.entry.subject}`, { body, icon: "/icon.png" });
-          }
-        } catch { /* unsupported */ }
+        void notifyClassReminder(r.entry.subject ?? "Class reminder", body, key);
       }
     };
     tick();
@@ -259,7 +256,7 @@ function Index() {
           <div className="mt-3 flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-success shadow-[0_0_8px_var(--success)]" />
             <span className="text-[11px] text-muted-foreground">
-              Offline · saved{" "}
+              Saved{" "}
               {new Date(custom.savedAt).toLocaleDateString([], {
                 day: "numeric",
                 month: "short",
