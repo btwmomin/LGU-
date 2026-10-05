@@ -8,6 +8,8 @@ import { Onboarding } from "@/components/Onboarding";
 import { readLocalUser } from "@/lib/localUser";
 import { toast } from "sonner";
 import { randomJoke } from "@/lib/jokes";
+import { readReminderSettings, upcomingReminders, type ReminderSettings } from "@/lib/reminders";
+import { ReminderSettingsPanel } from "@/components/ReminderSettingsPanel";
 import { fetchLguTimetable } from "@/lib/lguCheck.functions";
 import {
   fingerprint,
@@ -92,6 +94,12 @@ function Index() {
     readLocalUser() ? readCustomSchedule() : null,
   );
   const lastJoke = useRef<string | undefined>(undefined);
+  const [remindersOpen, setRemindersOpen] = useState(false);
+  const [reminders, setReminders] = useState<ReminderSettings>(() => readReminderSettings());
+  const profileId = custom ? readLocalUser()?.id : null;
+  useEffect(() => {
+    setReminders(readReminderSettings());
+  }, [profileId, custom]);
 
   const showJoke = () => {
     const joke = randomJoke(lastJoke.current);
@@ -147,6 +155,31 @@ function Index() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [custom === null]);
 
+  // Class reminders for the active profile's schedule.
+  useEffect(() => {
+    if (!custom || !reminders.enabled) return;
+    const fired = new Set<string>();
+    const tick = () => {
+      const now = Date.now();
+      for (const r of upcomingReminders(custom.entries, reminders.minutesBefore)) {
+        const key = `${r.entry.id}-${r.start.toDateString()}`;
+        if (fired.has(key) || now < r.fireAt) continue;
+        fired.add(key);
+        const mins = Math.max(1, Math.round((r.start.getTime() - now) / 60000));
+        const body = `Starts in ${mins} min${r.entry.room ? ` · ${r.entry.room}` : ""}`;
+        toast(`${r.entry.subject}`, { description: body, duration: 10000 });
+        try {
+          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+            new Notification(`${r.entry.subject}`, { body, icon: "/icon.png" });
+          }
+        } catch { /* unsupported */ }
+      }
+    };
+    tick();
+    const id = setInterval(tick, 30_000);
+    return () => clearInterval(id);
+  }, [custom, reminders]);
+
   const slots = useMemo(
     () => (custom?.entries ?? []).filter((e) => e.day === day),
     [custom, day],
@@ -167,6 +200,12 @@ function Index() {
         onClose={() => setMenuOpen(false)}
         custom={custom}
         onChange={setCustom}
+      />
+      <ReminderSettingsPanel
+        key={profileId ?? "none"}
+        open={remindersOpen}
+        onClose={() => setRemindersOpen(false)}
+        onChange={setReminders}
       />
       <header className="sticky top-0 z-10 border-b border-border bg-background/85 backdrop-blur-xl">
         <div className="mx-auto max-w-xl px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-4 sm:pt-5">
@@ -191,6 +230,18 @@ function Index() {
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                onClick={() => setRemindersOpen(true)}
+                aria-label="Class reminders"
+                className={`shrink-0 rounded-full border p-2.5 transition-colors hover:bg-accent/15 ${
+                  reminders.enabled ? "border-accent bg-accent/15 text-accent" : "border-border bg-secondary text-secondary-foreground"
+                }`}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                  <circle cx="12" cy="13" r="8" />
+                  <path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3" />
+                </svg>
+              </button>
               <button
                 onClick={showJoke}
                 aria-label="Sarcastic notification"
