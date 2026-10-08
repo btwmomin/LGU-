@@ -70,6 +70,19 @@ export function SidePanel({ open, onClose, onChange }: Props) {
     setView("schedule");
   };
 
+  const logoutCurrentProfile = () => {
+    logoutCurrent();
+    const next = readLocalUser();
+    onChange(next ? readCustomSchedule(next.id) : null);
+    onClose();
+  };
+
+  const logoutEverything = () => {
+    logoutAll();
+    onChange(null);
+    onClose();
+  };
+
   return (
     <>
       <div
@@ -87,7 +100,13 @@ export function SidePanel({ open, onClose, onChange }: Props) {
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="min-w-0">
             <p className="truncate text-base font-bold text-card-foreground">
-              {view === "profiles" ? "Profiles" : view === "name" ? "New profile" : "Choose class"}
+              {view === "profiles"
+                ? "Profiles"
+                : view === "name"
+                  ? "New profile"
+                  : view === "logout"
+                    ? "Log out"
+                    : "Choose class"}
             </p>
             {view === "profiles" && (
               <p className="mt-0.5 text-xs text-muted-foreground">Tap a profile to switch</p>
