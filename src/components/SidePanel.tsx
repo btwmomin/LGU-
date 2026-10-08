@@ -181,17 +181,32 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                 })}
               </div>
 
-              <Button
-                type="button"
-                onClick={() => setView("name")}
-                disabled={accounts.length >= MAX_ACCOUNTS}
-                className="mt-auto h-12 w-full rounded-lg bg-[image:var(--gradient-accent)] font-bold text-accent-foreground"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                Add profile
-              </Button>
+              <div className="mt-auto grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setView("logout")}
+                  className="h-12 rounded-lg font-bold text-destructive"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <path d="m16 17 5-5-5-5" />
+                    <path d="M21 12H9" />
+                  </svg>
+                  Log out
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => setView("name")}
+                  disabled={accounts.length >= MAX_ACCOUNTS}
+                  className="h-12 rounded-lg bg-[image:var(--gradient-accent)] font-bold text-accent-foreground"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  Add profile
+                </Button>
+              </div>
               {accounts.length >= MAX_ACCOUNTS && (
                 <p className="mt-2 text-center text-xs text-muted-foreground">
                   Maximum of {MAX_ACCOUNTS} profiles reached
