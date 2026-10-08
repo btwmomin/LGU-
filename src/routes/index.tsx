@@ -185,6 +185,7 @@ function Index() {
   if (!custom) {
     return (
       <Onboarding
+        hasProfile={!!readLocalUser()}
         onDone={(c) => setCustom(c ?? readCustomSchedule())}
       />
     );

@@ -5,10 +5,14 @@ import { addAccount, listAccounts, switchAccount } from "@/lib/localUser";
 
 type Props = {
   onDone: (custom: CustomSchedule | null) => void;
+  /** True when a local profile already exists (e.g. after switching) — skip welcome/name. */
+  hasProfile?: boolean;
 };
 
-export function Onboarding({ onDone }: Props) {
-  const [step, setStep] = useState<"welcome" | "name" | "schedule">("welcome");
+export function Onboarding({ onDone, hasProfile = false }: Props) {
+  const [step, setStep] = useState<"welcome" | "name" | "schedule">(
+    hasProfile ? "schedule" : "welcome",
+  );
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
