@@ -6,6 +6,8 @@ import {
   MAX_ACCOUNTS,
   addAccount,
   listAccounts,
+  logoutAll,
+  logoutCurrent,
   readLocalUser,
   switchAccount,
   type LocalUser,
@@ -18,7 +20,7 @@ type Props = {
   onChange: (value: CustomSchedule | null) => void;
 };
 
-type View = "profiles" | "name" | "schedule";
+type View = "profiles" | "name" | "schedule" | "logout";
 
 export function SidePanel({ open, onClose, onChange }: Props) {
   const [view, setView] = useState<View>("profiles");
@@ -68,6 +70,19 @@ export function SidePanel({ open, onClose, onChange }: Props) {
     setView("schedule");
   };
 
+  const logoutCurrentProfile = () => {
+    logoutCurrent();
+    const next = readLocalUser();
+    onChange(next ? readCustomSchedule(next.id) : null);
+    onClose();
+  };
+
+  const logoutEverything = () => {
+    logoutAll();
+    onChange(null);
+    onClose();
+  };
+
   return (
     <>
       <div
@@ -85,7 +100,13 @@ export function SidePanel({ open, onClose, onChange }: Props) {
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="min-w-0">
             <p className="truncate text-base font-bold text-card-foreground">
-              {view === "profiles" ? "Profiles" : view === "name" ? "New profile" : "Choose class"}
+              {view === "profiles"
+                ? "Profiles"
+                : view === "name"
+                  ? "New profile"
+                  : view === "logout"
+                    ? "Log out"
+                    : "Choose class"}
             </p>
             {view === "profiles" && (
               <p className="mt-0.5 text-xs text-muted-foreground">Tap a profile to switch</p>
@@ -160,17 +181,32 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                 })}
               </div>
 
-              <Button
-                type="button"
-                onClick={() => setView("name")}
-                disabled={accounts.length >= MAX_ACCOUNTS}
-                className="mt-auto h-12 w-full rounded-lg bg-[image:var(--gradient-accent)] font-bold text-accent-foreground"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                Add profile
-              </Button>
+              <div className="mt-auto grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setView("logout")}
+                  className="h-12 rounded-lg font-bold text-destructive"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <path d="m16 17 5-5-5-5" />
+                    <path d="M21 12H9" />
+                  </svg>
+                  Log out
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => setView("name")}
+                  disabled={accounts.length >= MAX_ACCOUNTS}
+                  className="h-12 rounded-lg bg-[image:var(--gradient-accent)] font-bold text-accent-foreground"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  Add profile
+                </Button>
+              </div>
               {accounts.length >= MAX_ACCOUNTS && (
                 <p className="mt-2 text-center text-xs text-muted-foreground">
                   Maximum of {MAX_ACCOUNTS} profiles reached
@@ -201,6 +237,38 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                 <Button type="button" variant="secondary" className="h-11" onClick={() => setView("profiles")}>Back</Button>
                 <Button type="button" className="h-11 bg-[image:var(--gradient-accent)] text-accent-foreground" onClick={createProfile}>Continue</Button>
               </div>
+            </div>
+          ) : view === "logout" ? (
+            <div className="flex min-h-full flex-col">
+              <p className="text-sm text-muted-foreground">
+                Log out of just <span className="font-semibold text-card-foreground">{readLocalUser()?.name}</span>,
+                or remove every profile saved on this device?
+              </p>
+              <div className="mt-4 flex flex-col gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-12 w-full rounded-lg font-semibold"
+                  onClick={logoutCurrentProfile}
+                >
+                  This profile only
+                </Button>
+                <Button
+                  type="button"
+                  className="h-12 w-full rounded-lg bg-destructive font-semibold text-destructive-foreground"
+                  onClick={logoutEverything}
+                >
+                  All profiles on this device
+                </Button>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                className="mt-auto h-11 w-full"
+                onClick={() => setView("profiles")}
+              >
+                Cancel
+              </Button>
             </div>
           ) : (
             <div>

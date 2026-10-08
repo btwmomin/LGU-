@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { readLocalUser, saveLocalUser, clearLocalUser } from "@/lib/localUser";
+import { readLocalUser, saveLocalUser, logoutAll } from "@/lib/localUser";
 import { clearOffline } from "@/lib/offline";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -36,7 +36,7 @@ function ProfilePage() {
   }
 
   function signOut() {
-    clearLocalUser();
+    logoutAll();
     clearOffline("profile");
     navigate({ to: "/", replace: true });
   }
