@@ -6,6 +6,8 @@ import {
   MAX_ACCOUNTS,
   addAccount,
   listAccounts,
+  logoutAll,
+  logoutCurrent,
   readLocalUser,
   switchAccount,
   type LocalUser,
@@ -18,7 +20,7 @@ type Props = {
   onChange: (value: CustomSchedule | null) => void;
 };
 
-type View = "profiles" | "name" | "schedule";
+type View = "profiles" | "name" | "schedule" | "logout";
 
 export function SidePanel({ open, onClose, onChange }: Props) {
   const [view, setView] = useState<View>("profiles");
