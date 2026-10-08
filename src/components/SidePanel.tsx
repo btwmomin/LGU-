@@ -238,6 +238,38 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                 <Button type="button" className="h-11 bg-[image:var(--gradient-accent)] text-accent-foreground" onClick={createProfile}>Continue</Button>
               </div>
             </div>
+          ) : view === "logout" ? (
+            <div className="flex min-h-full flex-col">
+              <p className="text-sm text-muted-foreground">
+                Log out of just <span className="font-semibold text-card-foreground">{readLocalUser()?.name}</span>,
+                or remove every profile saved on this device?
+              </p>
+              <div className="mt-4 flex flex-col gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="h-12 w-full rounded-lg font-semibold"
+                  onClick={logoutCurrentProfile}
+                >
+                  This profile only
+                </Button>
+                <Button
+                  type="button"
+                  className="h-12 w-full rounded-lg bg-destructive font-semibold text-destructive-foreground"
+                  onClick={logoutEverything}
+                >
+                  All profiles on this device
+                </Button>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                className="mt-auto h-11 w-full"
+                onClick={() => setView("profiles")}
+              >
+                Cancel
+              </Button>
+            </div>
           ) : (
             <div>
               <p className="mb-4 text-sm text-muted-foreground">
