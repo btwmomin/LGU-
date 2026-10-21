@@ -105,35 +105,35 @@
 }
 
 .light {
-  --background: oklch(0.965 0.006 265);
-  --foreground: oklch(0.22 0.02 265);
+  --background: oklch(0.967 0.006 264.5);
+  --foreground: oklch(0.241 0.031 256.9);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.02 265);
+  --card-foreground: oklch(0.241 0.031 256.9);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.02 265);
-  --primary: oklch(0.55 0.2 268);
+  --popover-foreground: oklch(0.241 0.031 256.9);
+  --primary: oklch(0.62 0.121 169.4);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.93 0.008 265);
-  --secondary-foreground: oklch(0.32 0.02 265);
-  --muted: oklch(0.93 0.008 265);
-  --muted-foreground: oklch(0.5 0.02 265);
-  --accent: oklch(0.55 0.2 268);
+  --secondary: oklch(0.936 0.009 258.3);
+  --secondary-foreground: oklch(0.32 0.03 257);
+  --muted: oklch(0.936 0.009 258.3);
+  --muted-foreground: oklch(0.504 0.032 260.3);
+  --accent: oklch(0.62 0.121 169.4);
   --accent-foreground: oklch(0.99 0 0);
   --destructive: oklch(0.58 0.21 25);
   --destructive-foreground: oklch(0.99 0 0);
   --warning: oklch(0.68 0.15 70);
-  --success: oklch(0.6 0.15 155);
-  --border: oklch(0.87 0.008 265);
-  --input: oklch(0.87 0.008 265);
-  --ring: oklch(0.55 0.2 268);
-  --sidebar: oklch(0.97 0.005 265);
-  --sidebar-foreground: oklch(0.22 0.02 265);
-  --sidebar-primary: oklch(0.55 0.2 268);
+  --success: oklch(0.62 0.121 169.4);
+  --border: oklch(0.896 0.012 259.8);
+  --input: oklch(0.896 0.012 259.8);
+  --ring: oklch(0.62 0.121 169.4);
+  --sidebar: oklch(0.975 0.005 258);
+  --sidebar-foreground: oklch(0.241 0.031 256.9);
+  --sidebar-primary: oklch(0.62 0.121 169.4);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.93 0.008 265);
-  --sidebar-accent-foreground: oklch(0.32 0.02 265);
-  --sidebar-border: oklch(0.87 0.008 265);
-  --sidebar-ring: oklch(0.55 0.2 268);
+  --sidebar-accent: oklch(0.936 0.009 258.3);
+  --sidebar-accent-foreground: oklch(0.32 0.03 257);
+  --sidebar-border: oklch(0.896 0.012 259.8);
+  --sidebar-ring: oklch(0.62 0.121 169.4);
   --shadow-card: 0 8px 24px -12px oklch(0.3 0.05 265 / 0.25);
 }
 
