@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep local profile selection synchronous from device storage so the first screen never waits on a network request.
+- Google Classroom uses custom per-user OAuth through the Google Identity Services token client (no Lovable connector exists for Classroom): the client ID is a publishable constant in `src/lib/classroom.ts`, tokens and fetched coursework are cached per profile on the device, and the Classroom panel is the only user-triggered online part besides the daily LGU timetable check. Never route Classroom calls through a backend.
