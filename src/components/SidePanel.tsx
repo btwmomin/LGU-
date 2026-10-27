@@ -286,6 +286,8 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                 Cancel
               </Button>
             </div>
+          ) : view === "classroom" ? (
+            <ClassroomPanel sessionKey={activeId ?? 0} onBack={() => setView("profiles")} />
           ) : (
             <div>
               <p className="mb-4 text-sm text-muted-foreground">
