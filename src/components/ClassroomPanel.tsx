@@ -15,7 +15,7 @@ import {
 
 type Props = {
   /** Changed on every open so the view reloads the active profile's data. */
-  sessionKey: number;
+  sessionKey: string;
   onBack: () => void;
 };
 

@@ -202,7 +202,7 @@ type GWork = {
 
 export async function fetchClassroomData(token: string, accountId?: string | null): Promise<ClassroomData> {
   const coursesRes = await apiGet("/courses?courseStates=ACTIVE&pageSize=30", token);
-  const courses = (coursesRes.courses as GCourse[] | undefined) ?? [];
+  const courses = (coursesRes["courses"] as GCourse[] | undefined) ?? [];
   const worksRes = await Promise.allSettled(
     courses.map((c) => apiGet(`/courses/${c.id}/courseWork?pageSize=50`, token)),
   );
@@ -210,7 +210,8 @@ export async function fetchClassroomData(token: string, accountId?: string | nul
   worksRes.forEach((result, index) => {
     if (result.status !== "fulfilled") return;
     const course = courses[index];
-    for (const work of (result.value.courseWork as GWork[] | undefined) ?? []) {
+    if (!course) return;
+    for (const work of (result.value["courseWork"] as GWork[] | undefined) ?? []) {
       works.push({
         id: `${course.id}:${work.id}`,
         courseId: course.id,
