@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { SchedulePicker } from "@/components/SchedulePicker";
+import { ClassroomPanel } from "@/components/ClassroomPanel";
 import { Button } from "@/components/ui/button";
 import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 import {
@@ -20,7 +21,7 @@ type Props = {
   onChange: (value: CustomSchedule | null) => void;
 };
 
-type View = "profiles" | "name" | "schedule" | "logout";
+type View = "profiles" | "name" | "schedule" | "logout" | "classroom";
 
 export function SidePanel({ open, onClose, onChange }: Props) {
   const [view, setView] = useState<View>("profiles");
@@ -104,9 +105,11 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                 ? "Profiles"
                 : view === "name"
                   ? "New profile"
-                  : view === "logout"
-                    ? "Log out"
-                    : "Choose class"}
+                  : view === "classroom"
+                    ? "Google Classroom"
+                    : view === "logout"
+                      ? "Log out"
+                      : "Choose class"}
             </p>
             {view === "profiles" && (
               <p className="mt-0.5 text-xs text-muted-foreground">Tap a profile to switch</p>
@@ -180,6 +183,19 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                   );
                 })}
               </div>
+
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setView("classroom")}
+                className="mt-2 h-12 w-full justify-start gap-3 rounded-lg border border-border font-semibold"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-accent">
+                  <path d="M22 10 12 5 2 10l10 5 10-5Z" />
+                  <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
+                </svg>
+                Google Classroom
+              </Button>
 
               <div className="mt-auto grid grid-cols-2 gap-2">
                 <Button
@@ -270,6 +286,8 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                 Cancel
               </Button>
             </div>
+          ) : view === "classroom" ? (
+            <ClassroomPanel sessionKey={activeId ?? ""} onBack={() => setView("profiles")} />
           ) : (
             <div>
               <p className="mb-4 text-sm text-muted-foreground">
