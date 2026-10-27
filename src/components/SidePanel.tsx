@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { SchedulePicker } from "@/components/SchedulePicker";
+import { ClassroomPanel } from "@/components/ClassroomPanel";
 import { Button } from "@/components/ui/button";
 import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 import {
