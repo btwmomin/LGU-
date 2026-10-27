@@ -21,7 +21,7 @@ type Props = {
   onChange: (value: CustomSchedule | null) => void;
 };
 
-type View = "profiles" | "name" | "schedule" | "logout";
+type View = "profiles" | "name" | "schedule" | "logout" | "classroom";
 
 export function SidePanel({ open, onClose, onChange }: Props) {
   const [view, setView] = useState<View>("profiles");
@@ -105,9 +105,11 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                 ? "Profiles"
                 : view === "name"
                   ? "New profile"
-                  : view === "logout"
-                    ? "Log out"
-                    : "Choose class"}
+                  : view === "classroom"
+                    ? "Google Classroom"
+                    : view === "logout"
+                      ? "Log out"
+                      : "Choose class"}
             </p>
             {view === "profiles" && (
               <p className="mt-0.5 text-xs text-muted-foreground">Tap a profile to switch</p>
