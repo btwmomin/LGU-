@@ -10,7 +10,7 @@ import { readLocalUser } from "@/lib/localUser";
  * JavaScript origins, and the Google Classroom API enabled on the same
  * Google Cloud project.
  */
-export const GOOGLE_CLIENT_ID = "";
+export const GOOGLE_CLIENT_ID = "937454991916-tb083vk466b59jht7gdupmt6kc4pptua.apps.googleusercontent.com";
 
 /** Read everything a student needs + write access to their own submissions. */
 export const CLASSROOM_SCOPE = [
