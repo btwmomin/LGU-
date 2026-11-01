@@ -5,13 +5,20 @@ import { readLocalUser } from "@/lib/localUser";
  * Google Classroom integration (custom per-user OAuth — no Lovable connector
  * exists for Classroom). Tokens live per profile on this device only.
  *
- * Setup: a Google OAuth client ID (Web application) must be configured with
- * this app's origins as Authorized JavaScript origins, and the Google
- * Classroom API enabled on the same Google Cloud project.
+ * The client ID is a publishable OAuth identifier (safe in code) and must be
+ * configured in Google Cloud Console with this app's origins as Authorized
+ * JavaScript origins, and the Google Classroom API enabled on the same
+ * Google Cloud project.
  */
 export const GOOGLE_CLIENT_ID = "";
 
-export const CLASSROOM_SCOPE = "https://www.googleapis.com/auth/classroom.student.readonly";
+/** Read everything a student needs + write access to their own submissions. */
+export const CLASSROOM_SCOPE = [
+  "https://www.googleapis.com/auth/classroom.student.readonly",
+  "https://www.googleapis.com/auth/classroom.coursework.me",
+  "https://www.googleapis.com/auth/classroom.announcements.readonly",
+  "https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly",
+].join(" ");
 
 export type ClassroomWork = {
   id: string;
@@ -21,12 +28,27 @@ export type ClassroomWork = {
   dueAt: number | null;
   postedAt: number | null;
   link: string;
+  /** Same as Classroom API submission states, null when never submitted. */
+  submissionState: string | null;
+  submissionId: string | null;
+};
+
+export type ClassroomMaterialLink = { label: string; url: string };
+
+export type ClassroomMaterial = {
+  id: string;
+  courseId: string;
+  courseName: string;
+  title: string;
+  postedAt: number | null;
+  links: ClassroomMaterialLink[];
 };
 
 export type ClassroomData = {
   savedAt: number;
   courseCount: number;
   works: ClassroomWork[];
+  materials: ClassroomMaterial[];
 };
 
 type TokenState = { token: string; expiresAt: number };
@@ -36,8 +58,9 @@ const API = "https://classroom.googleapis.com/v1";
 function suffix(accountId?: string | null) {
   return accountId ?? readLocalUser()?.id ?? "default";
 }
+/** v2: scope set grew (turn in + materials), so old tokens must reconnect. */
 function tokenKey(accountId?: string | null) {
-  return `classroom-token:${suffix(accountId)}`;
+  return `classroom-token:v2:${suffix(accountId)}`;
 }
 function dataKey(accountId?: string | null) {
   return `classroom-data:${suffix(accountId)}`;
@@ -49,6 +72,8 @@ export function readClassroomToken(accountId?: string | null): TokenState | null
 
 export function clearClassroomToken(accountId?: string | null) {
   clearOffline(tokenKey(accountId));
+  // also drop the pre-materials-era token cache
+  clearOffline(`classroom-token:${suffix(accountId)}`);
 }
 
 export function readClassroomData(accountId?: string | null): ClassroomData | null {
@@ -199,31 +224,120 @@ type GWork = {
   dueTime?: GTime;
   alternateLink?: string;
 };
+type GSubmission = { id: string; courseWorkId?: string; state?: string };
+type GMaterialEntry = {
+  driveFile?: { driveFile?: { id?: string; title?: string; alternateLink?: string } };
+  link?: { url?: string; title?: string };
+  youTubeVideo?: { alternateLink?: string; title?: string };
+};
+type GWorkMaterial = {
+  id: string;
+  title?: string;
+  description?: string;
+  createTime?: string;
+  materials?: GMaterialEntry[];
+};
+
+function materialLinks(entry: GMaterialEntry): ClassroomMaterialLink[] {
+  const links: ClassroomMaterialLink[] = [];
+  const drive = entry.driveFile?.driveFile;
+  if (drive) {
+    const url = drive.alternateLink ?? (drive.id ? `https://drive.google.com/file/d/${drive.id}/view` : null);
+    if (url) links.push({ label: drive.title || "Open file", url });
+  }
+  if (entry.link?.url) links.push({ label: entry.link.title || "Open link", url: entry.link.url });
+  if (entry.youTubeVideo?.alternateLink)
+    links.push({ label: entry.youTubeVideo.title || "Watch video", url: entry.youTubeVideo.alternateLink });
+  return links;
+}
 
 export async function fetchClassroomData(token: string, accountId?: string | null): Promise<ClassroomData> {
   const coursesRes = await apiGet("/courses?courseStates=ACTIVE&pageSize=30", token);
   const courses = (coursesRes["courses"] as GCourse[] | undefined) ?? [];
-  const worksRes = await Promise.allSettled(
-    courses.map((c) => apiGet(`/courses/${c.id}/courseWork?pageSize=50`, token)),
-  );
+
+  const [worksRes, subsRes, matsRes] = await Promise.allSettled([
+    Promise.allSettled(courses.map((c) => apiGet(`/courses/${c.id}/courseWork?pageSize=50`, token))),
+    Promise.allSettled(courses.map((c) => apiGet(`/courses/${c.id}/studentSubmissions?userId=me&pageSize=100`, token))),
+    Promise.allSettled(courses.map((c) => apiGet(`/courses/${c.id}/courseWorkMaterials?pageSize=50`, token))),
+  ]);
+
   const works: ClassroomWork[] = [];
-  worksRes.forEach((result, index) => {
-    if (result.status !== "fulfilled") return;
-    const course = courses[index];
-    if (!course) return;
-    for (const work of (result.value["courseWork"] as GWork[] | undefined) ?? []) {
-      works.push({
-        id: `${course.id}:${work.id}`,
-        courseId: course.id,
-        courseName: course.name ?? "Class",
-        title: work.title || "Untitled work",
-        dueAt: toInstant(work.dueDate, work.dueTime),
-        postedAt: work.creationTime ? Date.parse(work.creationTime) : null,
-        link: work.alternateLink ?? "https://classroom.google.com/",
-      });
-    }
-  });
-  const data: ClassroomData = { savedAt: Date.now(), courseCount: courses.length, works };
+  const materials: ClassroomMaterial[] = [];
+
+  const submissions = new Map<string, GSubmission>();
+  if (subsRes.status === "fulfilled") {
+    subsRes.value.forEach((result, index) => {
+      const course = courses[index];
+      if (result.status !== "fulfilled" || !course) return;
+      for (const sub of (result.value["studentSubmissions"] as GSubmission[] | undefined) ?? []) {
+        if (sub.courseWorkId) submissions.set(`${course.id}:${sub.courseWorkId}`, sub);
+      }
+    });
+  }
+
+  if (worksRes.status === "fulfilled") {
+    worksRes.value.forEach((result, index) => {
+      if (result.status !== "fulfilled") return;
+      const course = courses[index];
+      if (!course) return;
+      for (const work of (result.value["courseWork"] as GWork[] | undefined) ?? []) {
+        const sub = submissions.get(`${course.id}:${work.id}`);
+        works.push({
+          id: `${course.id}:${work.id}`,
+          courseId: course.id,
+          courseName: course.name ?? "Class",
+          title: work.title || "Untitled work",
+          dueAt: toInstant(work.dueDate, work.dueTime),
+          postedAt: work.creationTime ? Date.parse(work.creationTime) : null,
+          link: work.alternateLink ?? "https://classroom.google.com/",
+          submissionState: sub?.state ?? null,
+          submissionId: sub?.id ?? null,
+        });
+      }
+    });
+  }
+
+  if (matsRes.status === "fulfilled") {
+    matsRes.value.forEach((result, index) => {
+      if (result.status !== "fulfilled") return;
+      const course = courses[index];
+      if (!course) return;
+      for (const mat of (result.value["courseWorkMaterial"] as GWorkMaterial[] | undefined) ?? []) {
+        const links = (mat.materials ?? []).flatMap(materialLinks);
+        if (links.length === 0) continue;
+        materials.push({
+          id: `${course.id}:${mat.id}`,
+          courseId: course.id,
+          courseName: course.name ?? "Class",
+          title: mat.title || "Material",
+          postedAt: mat.createTime ? Date.parse(mat.createTime) : null,
+          links,
+        });
+      }
+    });
+  }
+
+  const data: ClassroomData = { savedAt: Date.now(), courseCount: courses.length, works, materials };
   saveClassroomData(data, accountId);
   return data;
+}
+
+/** Turns an assignment in, or reclaims it (unsubmit). */
+export async function setSubmissionState(
+  token: string,
+  work: ClassroomWork,
+  turnIn: boolean,
+): Promise<void> {
+  if (!work.submissionId) throw new Error("No submission found for this assignment yet.");
+  const state = turnIn ? "TURNED_IN" : "RECLAIMED_BY_STUDENT";
+  const res = await fetch(
+    `${API}/courses/${work.courseId}/courseWork/${work.id.split(":")[1]}/studentSubmissions/${work.submissionId}?updateMask=state`,
+    {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ state }),
+    },
+  );
+  if (res.status === 401) throw new Unauthorized();
+  if (!res.ok) throw new Error(`Google Classroom error (${res.status}).`);
 }
