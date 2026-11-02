@@ -14,7 +14,7 @@ export const GOOGLE_CLIENT_ID = "937454991916-tb083vk466b59jht7gdupmt6kc4pptua.a
 
 /** Read everything a student needs + write access to their own submissions. */
 export const CLASSROOM_SCOPE = [
-  "https://www.googleapis.com/auth/classroom.student.readonly",
+  "https://www.googleapis.com/auth/classroom.courses.readonly",
   "https://www.googleapis.com/auth/classroom.coursework.me",
   "https://www.googleapis.com/auth/classroom.announcements.readonly",
   "https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly",
