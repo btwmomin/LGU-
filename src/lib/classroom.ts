@@ -58,9 +58,9 @@ const API = "https://classroom.googleapis.com/v1";
 function suffix(accountId?: string | null) {
   return accountId ?? readLocalUser()?.id ?? "default";
 }
-/** v2: scope set grew (turn in + materials), so old tokens must reconnect. */
+/** v3: student.readonly scope was invalid and replaced with courses.readonly, so old tokens must reconnect. */
 function tokenKey(accountId?: string | null) {
-  return `classroom-token:v2:${suffix(accountId)}`;
+  return `classroom-token:v3:${suffix(accountId)}`;
 }
 function dataKey(accountId?: string | null) {
   return `classroom-data:${suffix(accountId)}`;
@@ -72,7 +72,8 @@ export function readClassroomToken(accountId?: string | null): TokenState | null
 
 export function clearClassroomToken(accountId?: string | null) {
   clearOffline(tokenKey(accountId));
-  // also drop the pre-materials-era token cache
+  // drop earlier token-cache versions too
+  clearOffline(`classroom-token:v2:${suffix(accountId)}`);
   clearOffline(`classroom-token:${suffix(accountId)}`);
 }
 
@@ -117,7 +118,7 @@ function loadGis(): Promise<void> {
 }
 
 /** Opens the Google consent/refresh popup and resolves with a fresh token. */
-export async function requestClassroomToken(): Promise<TokenState> {
+export async function requestClassroomToken(prompt = ""): Promise<TokenState> {
   await loadGis();
   const oauth2 = (
     window as unknown as {
@@ -139,7 +140,7 @@ export async function requestClassroomToken(): Promise<TokenState> {
         },
         error_callback: () => reject(new Error("Google sign-in was closed before finishing.")),
       });
-      client.requestAccessToken({ prompt: "" });
+      client.requestAccessToken({ prompt });
     } catch {
       reject(new Error("Google sign-in failed to start. Try again."));
     }
@@ -161,9 +162,9 @@ export async function ensureClassroomToken(accountId?: string | null): Promise<s
   }
 }
 
-/** Full connect tap: always asks Google for a token and stores it. */
+/** Full connect tap: always asks Google for a token and stores it, with account choice. */
 export async function connectClassroom(accountId?: string | null): Promise<string> {
-  const fresh = await requestClassroomToken();
+  const fresh = await requestClassroomToken("consent select_account");
   saveOffline(tokenKey(accountId), fresh);
   return fresh.token;
 }
