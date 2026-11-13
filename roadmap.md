@@ -7,6 +7,7 @@
 - [x] Verify the updated phone experience and build
 - [x] Google Classroom: fix invalid scope (student.readonly → courses.readonly), prompt "consent select_account", token cache v3
 - [x] Classroom panel: Work / Materials tabs, Turn In + Unsubmit, materials viewer — code verified in preview (connect popup, correct scopes)
+- [x] Add a Student Portal shortcut that opens LGU's official portal in a new tab
 
 ## Open
 
