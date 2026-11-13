@@ -197,6 +197,19 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                 Google Classroom
               </Button>
 
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => window.open("https://student.lgu.edu.pk/DashBoard/Index", "_blank", "noopener,noreferrer")}
+                className="mt-2 h-12 w-full justify-start gap-3 rounded-lg border border-border font-semibold"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-accent">
+                  <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" />
+                  <path d="M4 5.5v16M8 7h8M8 11h8" />
+                </svg>
+                Student Portal
+              </Button>
+
               <div className="mt-auto grid grid-cols-2 gap-2">
                 <Button
                   type="button"
