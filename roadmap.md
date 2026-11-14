@@ -10,6 +10,8 @@
 - [x] Add a Student Portal shortcut that opens LGU's official portal in a new tab
 - [x] In-app Student Portal viewer with browser fallback
 - [x] Verify the shortcut reaches LGU's official login page; autofill remains the browser's responsibility
+- [ ] Fix the in-app portal opening on the official login page and diagnose the dashboard load error
+- [ ] Link Student Portal sign-in assistance to each local timetable profile; honor browser cross-site autofill/security limits
 
 ## Open
 
