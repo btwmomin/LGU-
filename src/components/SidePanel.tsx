@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { SchedulePicker } from "@/components/SchedulePicker";
 import { ClassroomPanel } from "@/components/ClassroomPanel";
+import { PortalViewer } from "@/components/PortalViewer";
 import { Button } from "@/components/ui/button";
 import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 import {
@@ -29,6 +30,7 @@ export function SidePanel({ open, onClose, onChange }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [portalOpen, setPortalOpen] = useState(false);
 
   const refreshAccounts = () => {
     setAccounts(listAccounts());
@@ -85,6 +87,8 @@ export function SidePanel({ open, onClose, onChange }: Props) {
   };
 
   return (
+    <>
+    {portalOpen && <PortalViewer onClose={() => setPortalOpen(false)} />}
     <>
       <div
         onClick={onClose}
@@ -200,7 +204,7 @@ export function SidePanel({ open, onClose, onChange }: Props) {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => window.open("https://student.lgu.edu.pk/DashBoard/Index", "_blank", "noopener,noreferrer")}
+                onClick={() => setPortalOpen(true)}
                 className="mt-2 h-12 w-full justify-start gap-3 rounded-lg border border-border font-semibold"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-accent">
@@ -317,5 +321,6 @@ export function SidePanel({ open, onClose, onChange }: Props) {
         </div>
       </aside>
     </>
+  </>
   );
 }
