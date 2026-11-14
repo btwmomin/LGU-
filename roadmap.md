@@ -8,10 +8,8 @@
 - [x] Google Classroom: fix invalid scope (student.readonly → courses.readonly), prompt "consent select_account", token cache v3
 - [x] Classroom panel: Work / Materials tabs, Turn In + Unsubmit, materials viewer — code verified in preview (connect popup, correct scopes)
 - [x] Add a Student Portal shortcut that opens LGU's official portal in a new tab
-- [x] In-app Student Portal viewer with browser fallback
-- [x] Verify the shortcut reaches LGU's official login page; autofill remains the browser's responsibility
-- [ ] Fix the in-app portal opening on the official login page and diagnose the dashboard load error
-- [ ] Link Student Portal sign-in assistance to each local timetable profile; honor browser cross-site autofill/security limits
+- [x] In-app Student Portal viewer starts at LGU's official sign-in page (dashboard redirects there when signed out)
+- [ ] Per-profile portal autofill — blocked because the portal form is cross-origin inside the app; do not store passwords or claim autofill works
 
 ## Open
 
