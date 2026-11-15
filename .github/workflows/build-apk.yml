@@ -1,4 +1,4 @@
-name: Build Android APK (100% Offline)
+name: Build Android APK
 
 on:
   push:
@@ -21,46 +21,53 @@ jobs:
           distribution: 'zulu'
           java-version: '21'
 
-      - name: Install Dependencies
-        run: bun install
-
-      - name: Build Web App
-        run: bun run build
-
-      - name: Prepare Offline Assets
+      - name: Prepare app shell
         run: |
-          mkdir -p dist_offline
-          
-          # Copy generated client bundle assets
-          if [ -d ".output/public" ]; then cp -r .output/public/* dist_offline/; fi
-          if [ -d "dist/client" ]; then cp -r dist/client/* dist_offline/; fi
-          if [ -d ".vinxi/build/client" ]; then cp -r .vinxi/build/client/* dist_offline/; fi
-          
-          # Create entry point if SSR skipped html file output
-          if [ ! -f "dist_offline/index.html" ]; then
-            if [ -f "index.html" ]; then
-              cp index.html dist_offline/index.html
-            else
-              echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Schedule X</title></head><body><div id="root"></div></body></html>' > dist_offline/index.html
-            fi
-          fi
+          # The APK loads the published app (https://lgu.lovable.app) so it always
+          # shows the latest version. This local page only shows if the phone is
+          # offline on the very first launch.
+          mkdir -p apk_shell
+          cp public/icon.png apk_shell/ || true
+          cat > apk_shell/index.html <<'HTML'
+          <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Schedule X</title>
+          <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0c1220;color:#e4e4e7;font-family:sans-serif;text-align:center;padding:24px}button{margin-top:16px;padding:12px 20px;border:0;border-radius:10px;background:#35c795;color:#0c1220;font-weight:700}</style>
+          </head><body><div><h2>Schedule X</h2><p>Connect to the internet once to load your timetable.</p>
+          <button onclick="location.href='https://lgu.lovable.app'">Try again</button></div></body></html>
+          HTML
 
-      - name: Setup Capacitor and Sync Offline Assets
+      - name: Setup Capacitor
         run: |
-          bun add @capacitor/core @capacitor/android
-          bun add -d @capacitor/cli
-          bunx cap init "Schedule X" "com.momin.lgu" --web-dir dist_offline
-          bunx cap add android || true
+          mkdir -p /tmp/cap && cd /tmp/cap
+          echo '{"name":"schedule-x-apk","private":true}' > package.json
+          bun add @capacitor/core@6 @capacitor/android@6
+          bun add -d @capacitor/cli@6
+          cp -r "$GITHUB_WORKSPACE/apk_shell" ./www
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.momin.lgu",
+            "appName": "Schedule X",
+            "webDir": "www",
+            "server": {
+              "url": "https://lgu.lovable.app",
+              "androidScheme": "https",
+              "allowNavigation": ["lgu.lovable.app", "*.lgu.edu.pk", "accounts.google.com", "*.google.com", "*.gstatic.com"]
+            },
+            "android": { "allowMixedContent": true }
+          }
+          JSON
+          bunx cap add android
           bunx cap sync android
 
       - name: Build Android Debug APK
         run: |
-          cd android
+          cd /tmp/cap/android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload Offline APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Schedule-X-Offline-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Schedule-X-APK
+          path: /tmp/cap/android/app/build/outputs/apk/debug/app-debug.apk
