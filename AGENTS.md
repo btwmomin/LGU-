@@ -11,3 +11,4 @@
 
 - Keep local profile selection synchronous from device storage so the first screen never waits on a network request.
 - Google Classroom uses custom per-user OAuth through the Google Identity Services token client (no Lovable connector exists for Classroom): the client ID is a publishable constant in `src/lib/classroom.ts`, tokens and fetched coursework are cached per profile on the device, and the Classroom panel is the only user-triggered online part besides the daily LGU timetable check. Never route Classroom calls through a backend.
+- Offline app shell uses vite-plugin-pwa (generateSW → /sw.js, NetworkFirst pages, precached assets) registered only via src/lib/pwa.ts, which refuses dev/preview; class reminders use a separate /reminder-sw.js under scope /__reminders/ so the two workers never collide.

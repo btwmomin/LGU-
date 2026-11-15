@@ -44,7 +44,7 @@ export function ensureReminderWorker(): Promise<ServiceWorkerRegistration | null
   if (!swReady) {
     swReady =
       typeof navigator !== "undefined" && "serviceWorker" in navigator
-        ? navigator.serviceWorker.register("/sw.js").catch(() => null)
+        ? navigator.serviceWorker.register("/reminder-sw.js", { scope: "/__reminders/" }).catch(() => null)
         : Promise.resolve(null);
   }
   return swReady;
