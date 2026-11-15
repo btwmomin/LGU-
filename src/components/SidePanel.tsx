@@ -88,7 +88,7 @@ export function SidePanel({ open, onClose, onChange }: Props) {
 
   return (
     <>
-    {portalOpen && <PortalViewer onClose={() => setPortalOpen(false)} profileName={readLocalUser()?.name ?? "Current profile"} />}
+    {portalOpen && <PortalViewer onClose={() => setPortalOpen(false)} profileName={readLocalUser()?.name ?? "Current profile"} profileId={readLocalUser()?.id ?? "default"} />}
     <>
       <div
         onClick={onClose}

@@ -17,3 +17,5 @@
 - [ ] Verify a real end-to-end Classroom connect (account chosen, classes listed, Turn In) — blocked on Momin's Google test account.
 - [ ] Admin analytics dashboard (/admin for Momin: total users, device types) — planned, not started.
 - [ ] File attachments on Turn In (needs a Drive scope added later) — deferred.
+- [x] Native Student Portal hub (attendance + bunk calculator, marks, fee) saved per profile
+- [ ] Automatic sync from LGU portal — blocked: portal login requires password + Google reCAPTCHA
