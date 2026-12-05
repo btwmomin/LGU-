@@ -41,7 +41,7 @@ jobs:
         run: |
           mkdir -p /tmp/cap && cd /tmp/cap
           echo '{"name":"schedule-x-apk","private":true}' > package.json
-          bun add @capacitor/core@6 @capacitor/android@6
+          bun add @capacitor/core@6 @capacitor/android@6 @capacitor/browser@6
           bun add -d @capacitor/cli@6
           cp -r "$GITHUB_WORKSPACE/apk_shell" ./www
           cat > capacitor.config.json <<'JSON'

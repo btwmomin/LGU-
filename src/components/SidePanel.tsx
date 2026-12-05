@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { SchedulePicker } from "@/components/SchedulePicker";
 import { ClassroomPanel } from "@/components/ClassroomPanel";
 import { PortalViewer } from "@/components/PortalViewer";
+import { openPortal } from "@/lib/openPortal";
 import { Button } from "@/components/ui/button";
 import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
 import {
@@ -204,7 +205,10 @@ export function SidePanel({ open, onClose, onChange }: Props) {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => setPortalOpen(true)}
+                onClick={() => {
+                  onClose();
+                  void openPortal();
+                }}
                 className="mt-2 h-12 w-full justify-start gap-3 rounded-lg border border-border font-semibold"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-accent">
@@ -212,6 +216,19 @@ export function SidePanel({ open, onClose, onChange }: Props) {
                   <path d="M4 5.5v16M8 7h8M8 11h8" />
                 </svg>
                 Student Portal
+              </Button>
+
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setPortalOpen(true)}
+                className="mt-2 h-12 w-full justify-start gap-3 rounded-lg border border-border font-semibold"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-accent">
+                  <path d="M9 11l3 3L22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+                Attendance Tracker
               </Button>
 
               <div className="mt-auto grid grid-cols-2 gap-2">
