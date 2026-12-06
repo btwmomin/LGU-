@@ -49,6 +49,8 @@ type AppTutorialProps = {
 export function AppTutorial({ onClose }: AppTutorialProps) {
   const [activeStep, setActiveStep] = useState(0);
   const step = GUIDE_STEPS[activeStep];
+  if (!step) return null;
+
   const StepIcon = step.Icon;
   const isLastStep = activeStep === GUIDE_STEPS.length - 1;
 
