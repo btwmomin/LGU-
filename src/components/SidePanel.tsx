@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { AppTutorial } from "@/components/AppTutorial";
 import { SchedulePicker } from "@/components/SchedulePicker";
 import { ClassroomPanel } from "@/components/ClassroomPanel";
-import { PortalViewer } from "@/components/PortalViewer";
 import { openPortal } from "@/lib/openPortal";
+import { refreshScheduleX } from "@/lib/appUpdate";
 import { Button } from "@/components/ui/button";
 import { readCustomSchedule, type CustomSchedule } from "@/lib/customSchedule";
+import { toast } from "sonner";
 import {
   MAX_ACCOUNTS,
   addAccount,
@@ -31,7 +33,7 @@ export function SidePanel({ open, onClose, onChange }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [portalOpen, setPortalOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
 
   const refreshAccounts = () => {
     setAccounts(listAccounts());
@@ -87,10 +89,19 @@ export function SidePanel({ open, onClose, onChange }: Props) {
     onClose();
   };
 
+  const updateToLatestVersion = () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      toast.error("Connect to the internet to get the latest version.");
+      return;
+    }
+    toast("Refreshing Schedule X to its latest version…");
+    onClose();
+    void refreshScheduleX();
+  };
+
   return (
     <>
-    {portalOpen && <PortalViewer onClose={() => setPortalOpen(false)} profileName={readLocalUser()?.name ?? "Current profile"} profileId={readLocalUser()?.id ?? "default"} />}
-    <>
+      {tutorialOpen && <AppTutorial onClose={() => setTutorialOpen(false)} />}
       <div
         onClick={onClose}
         className={`fixed inset-0 z-40 bg-background/75 backdrop-blur-sm transition-opacity duration-200 ${
@@ -221,14 +232,31 @@ export function SidePanel({ open, onClose, onChange }: Props) {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => setPortalOpen(true)}
+                onClick={() => {
+                  setTutorialOpen(true);
+                  onClose();
+                }}
                 className="mt-2 h-12 w-full justify-start gap-3 rounded-lg border border-border font-semibold"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-accent">
-                  <path d="M9 11l3 3L22 4" />
-                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9.6 9a2.5 2.5 0 1 1 4.8 1c-.6 1-2.4 1.5-2.4 3" />
+                  <path d="M12 17h.01" />
                 </svg>
-                Attendance Tracker
+                App tutorial
+              </Button>
+
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={updateToLatestVersion}
+                className="mt-2 h-12 w-full justify-start gap-3 rounded-lg border border-border font-semibold"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-accent">
+                  <path d="M20 7v5h-5" />
+                  <path d="M20 12a8 8 0 1 1-2.3-5.7L20 9" />
+                </svg>
+                Update to latest version
               </Button>
 
               <div className="mt-auto grid grid-cols-2 gap-2">
@@ -338,6 +366,5 @@ export function SidePanel({ open, onClose, onChange }: Props) {
         </div>
       </aside>
     </>
-  </>
   );
 }

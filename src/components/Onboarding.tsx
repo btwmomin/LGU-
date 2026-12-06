@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { AppTutorial } from "@/components/AppTutorial";
 import { SchedulePicker } from "@/components/SchedulePicker";
 import { type CustomSchedule } from "@/lib/customSchedule";
 import { addAccount, listAccounts, switchAccount } from "@/lib/localUser";
@@ -10,7 +12,7 @@ type Props = {
 };
 
 export function Onboarding({ onDone, hasProfile = false }: Props) {
-  const [step, setStep] = useState<"welcome" | "name" | "schedule">(
+  const [step, setStep] = useState<"welcome" | "tutorial" | "name" | "schedule">(
     hasProfile ? "schedule" : "welcome",
   );
   const [name, setName] = useState("");
@@ -55,13 +57,16 @@ export function Onboarding({ onDone, hasProfile = false }: Props) {
             <p className="mt-8 text-xs font-medium tracking-wide text-muted-foreground">
               Made by Momin
             </p>
-            <button
-              onClick={() => setStep("name")}
-              className="mt-10 w-full max-w-xs rounded-2xl bg-[image:var(--gradient-accent)] px-4 py-3.5 text-sm font-bold text-accent-foreground transition-transform active:scale-95"
+            <Button
+              type="button"
+              onClick={() => setStep("tutorial")}
+              className="mt-10 h-auto w-full max-w-xs rounded-2xl bg-[image:var(--gradient-accent)] px-4 py-3.5 text-sm font-bold text-accent-foreground transition-transform active:scale-95"
             >
               Get started
-            </button>
+            </Button>
           </div>
+        ) : step === "tutorial" ? (
+          <AppTutorial onClose={() => setStep("name")} />
         ) : step === "name" ? (
           <div className="flex flex-1 flex-col">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
@@ -86,12 +91,13 @@ export function Onboarding({ onDone, hasProfile = false }: Props) {
                   {error}
                 </p>
               )}
-              <button
+              <Button
+                type="button"
                 onClick={continueWithName}
-                className="rounded-2xl bg-[image:var(--gradient-accent)] px-4 py-3.5 text-sm font-bold text-accent-foreground transition-transform active:scale-95"
+                className="h-auto rounded-2xl bg-[image:var(--gradient-accent)] px-4 py-3.5 text-sm font-bold text-accent-foreground transition-transform active:scale-95"
               >
                 Continue
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
